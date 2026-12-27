@@ -1,0 +1,510 @@
+'use client';
+
+import {
+  CalendarDays,
+  Mail,
+  Pencil,
+  Phone,
+  Plus,
+  Search,
+  UserCheck,
+  UserPlus,
+  UserRound,
+  UserX,
+  UsersRound,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Avatar } from '@/components/Avatar';
+import { Modal } from '@/components/Modal';
+import { Toast, type ToastState } from '@/components/Toast';
+import {
+  Badge,
+  EmptyState,
+  ErrorPanel,
+  PageHeader,
+  PageLoader,
+} from '@/components/ui';
+import { apiFetch, errorMessage } from '@/lib/client';
+import { formatDateOnly } from '@/lib/dates';
+import { money } from '@/lib/format';
+
+type Employee = {
+  id: number;
+  name: string;
+  email: string;
+  jobTitle: string;
+  phone: string;
+  monthlySalary: number;
+  joinedAt: string;
+  active: boolean;
+  createdAt: string;
+};
+
+type StaffListResponse = {
+  employees: Employee[];
+  today: string;
+  summary: { total: number; active: number; monthlyBase: number };
+};
+
+type StaffForm = {
+  name: string;
+  email: string;
+  jobTitle: string;
+  phone: string;
+  monthlySalary: string;
+  joinedAt: string;
+  password: string;
+};
+
+const EMPTY_FORM: StaffForm = {
+  name: '',
+  email: '',
+  jobTitle: '',
+  phone: '',
+  monthlySalary: '',
+  joinedAt: '',
+  password: '',
+};
+
+export function StaffClient() {
+  const [data, setData] = useState<StaffListResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [toast, setToast] = useState<ToastState>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Employee | null>(null);
+  const [form, setForm] = useState<StaffForm>(EMPTY_FORM);
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
+    setError('');
+    try {
+      const next = await apiFetch<StaffListResponse>('/api/admin/staff');
+      setData(next);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!data) return [];
+    if (!term) return data.employees;
+    return data.employees.filter((employee) =>
+      [employee.name, employee.email, employee.jobTitle, employee.phone]
+        .join(' ')
+        .toLowerCase()
+        .includes(term)
+    );
+  }, [data, search]);
+
+  function openAdd() {
+    setEditing(null);
+    setForm({ ...EMPTY_FORM, joinedAt: data?.today || '' });
+    setFormError('');
+    setModalOpen(true);
+  }
+
+  function openEdit(employee: Employee) {
+    setEditing(employee);
+    setForm({
+      name: employee.name,
+      email: employee.email,
+      jobTitle: employee.jobTitle,
+      phone: employee.phone,
+      monthlySalary: String(employee.monthlySalary),
+      joinedAt: employee.joinedAt,
+      password: '',
+    });
+    setFormError('');
+    setModalOpen(true);
+  }
+
+  function closeModal() {
+    if (saving) return;
+    setModalOpen(false);
+  }
+
+  function updateField<K extends keyof StaffForm>(key: K, value: StaffForm[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    setFormError('');
+
+    if (form.name.trim().length < 2) {
+      setFormError('Enter the staff member’s full name.');
+      return;
+    }
+    if (!editing && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setFormError('Enter a valid email address.');
+      return;
+    }
+    if (!editing && form.password.length < 8) {
+      setFormError('Create a password with at least 8 characters.');
+      return;
+    }
+    if (editing && form.password.length > 0 && form.password.length < 8) {
+      setFormError('The new password must have at least 8 characters.');
+      return;
+    }
+    if (form.monthlySalary === '' || Number(form.monthlySalary) < 0) {
+      setFormError('Enter a valid monthly salary.');
+      return;
+    }
+    if (!form.joinedAt) {
+      setFormError('Choose a joining date.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editing) {
+        const payload: Record<string, unknown> = {
+          name: form.name,
+          jobTitle: form.jobTitle,
+          phone: form.phone,
+          monthlySalary: Number(form.monthlySalary),
+          joinedAt: form.joinedAt,
+        };
+        if (form.password) payload.password = form.password;
+        const result = await apiFetch<{ message: string }>(`/api/admin/staff/${editing.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+        setToast({ type: 'success', message: result.message });
+      } else {
+        const result = await apiFetch<{ message: string }>('/api/admin/staff', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: form.name,
+            email: form.email,
+            password: form.password,
+            jobTitle: form.jobTitle,
+            phone: form.phone,
+            monthlySalary: Number(form.monthlySalary),
+            joinedAt: form.joinedAt,
+          }),
+        });
+        setToast({ type: 'success', message: result.message });
+      }
+      setModalOpen(false);
+      setSaving(false);
+      await load(true);
+    } catch (err) {
+      setFormError(errorMessage(err));
+      setSaving(false);
+    }
+  }
+
+  async function toggleActive(employee: Employee) {
+    if (busyId !== null) return;
+    if (
+      employee.active &&
+      !window.confirm(
+        `Pause ${employee.name}’s account? They will not be able to sign in or clock in until you restore it.`
+      )
+    ) {
+      return;
+    }
+    setBusyId(employee.id);
+    try {
+      const result = await apiFetch<{ message: string }>(`/api/admin/staff/${employee.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ active: !employee.active }),
+      });
+      setToast({ type: 'success', message: result.message });
+      await load(true);
+    } catch (err) {
+      setToast({ type: 'error', message: errorMessage(err) });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="People"
+        title="Your team"
+        subtitle="Add staff, keep pay details current, and control who can sign in."
+      >
+        <button type="button" className="btn btn-primary" onClick={openAdd}>
+          <Plus size={18} /> Add staff
+        </button>
+      </PageHeader>
+
+      {loading && !data ? (
+        <PageLoader label="Loading your team…" />
+      ) : error && !data ? (
+        <ErrorPanel message={error} onRetry={() => void load()} />
+      ) : data ? (
+        <>
+          <section className="summary-strip" aria-label="Team summary">
+            <div className="summary-item">
+              <span className="summary-icon tone-blue">
+                <UsersRound size={20} />
+              </span>
+              <div>
+                <span>Total staff</span>
+                <strong>{data.summary.total}</strong>
+              </div>
+            </div>
+            <div className="summary-item">
+              <span className="summary-icon tone-green">
+                <UserCheck size={20} />
+              </span>
+              <div>
+                <span>Active accounts</span>
+                <strong>{data.summary.active}</strong>
+              </div>
+            </div>
+            <div className="summary-item">
+              <span className="summary-icon tone-red">
+                <CalendarDays size={20} />
+              </span>
+              <div>
+                <span>Monthly salary base</span>
+                <strong>{money(data.summary.monthlyBase)}</strong>
+              </div>
+            </div>
+          </section>
+
+          <div className="list-toolbar">
+            <div className="search-box">
+              <Search size={18} />
+              <input
+                type="search"
+                placeholder="Search by name, role, email, or phone"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                aria-label="Search staff"
+              />
+            </div>
+            <span className="list-count">
+              {filtered.length} {filtered.length === 1 ? 'person' : 'people'}
+            </span>
+          </div>
+
+          {data.employees.length === 0 ? (
+            <div className="card card-pad">
+              <EmptyState
+                icon={UserPlus}
+                title="Your team starts here"
+                text="Add your first staff member. They can sign in and clock in as soon as you save."
+              >
+                <button type="button" className="btn btn-primary" onClick={openAdd}>
+                  <Plus size={18} /> Add your first staff member
+                </button>
+              </EmptyState>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="card card-pad">
+              <EmptyState
+                icon={UserRound}
+                title="No one matches that search"
+                text="Try a different name, email, role, or phone number."
+                tone="amber"
+              />
+            </div>
+          ) : (
+            <section className="staff-grid" aria-label="Staff members">
+              {filtered.map((employee) => (
+                <article
+                  className={`staff-card${employee.active ? '' : ' staff-card-paused'}`}
+                  key={employee.id}
+                >
+                  <div className="staff-card-head">
+                    <Avatar name={employee.name} seed={employee.id} size="lg" />
+                    <div className="staff-card-title">
+                      <h2>{employee.name}</h2>
+                      <p>{employee.jobTitle}</p>
+                    </div>
+                    <Badge tone={employee.active ? 'approved' : 'neutral'} dot>
+                      {employee.active ? 'Active' : 'Paused'}
+                    </Badge>
+                  </div>
+
+                  <div className="staff-contact">
+                    <span>
+                      <Mail size={15} /> {employee.email}
+                    </span>
+                    <span>
+                      <Phone size={15} /> {employee.phone || 'No phone added'}
+                    </span>
+                  </div>
+
+                  <div className="staff-meta">
+                    <div>
+                      <span>Monthly salary</span>
+                      <strong>{money(employee.monthlySalary)}</strong>
+                    </div>
+                    <div>
+                      <span>Joined</span>
+                      <strong>{formatDateOnly(employee.joinedAt, { month: 'short', day: 'numeric', year: true })}</strong>
+                    </div>
+                  </div>
+
+                  <div className="staff-actions">
+                    <button type="button" className="btn btn-soft btn-sm" onClick={() => openEdit(employee)}>
+                      <Pencil size={15} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${employee.active ? 'btn-danger-soft' : 'btn-green-soft'}`}
+                      onClick={() => void toggleActive(employee)}
+                      disabled={busyId === employee.id}
+                    >
+                      {employee.active ? <UserX size={15} /> : <UserCheck size={15} />}
+                      {busyId === employee.id ? 'Saving…' : employee.active ? 'Pause account' : 'Restore account'}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+        </>
+      ) : null}
+
+      <Modal
+        open={modalOpen}
+        onClose={closeModal}
+        title={editing ? 'Edit staff details' : 'Add a staff member'}
+        subtitle={
+          editing
+            ? 'Update their role, pay, or login password.'
+            : 'They will use this email and password to sign in and clock in.'
+        }
+      >
+        <form className="form-stack" onSubmit={onSubmit} noValidate>
+          {formError ? <div className="form-alert" role="alert">{formError}</div> : null}
+
+          <div className="field">
+            <label htmlFor="staff-name">Full name</label>
+            <input
+              id="staff-name"
+              type="text"
+              value={form.name}
+              onChange={(event) => updateField('name', event.target.value)}
+              placeholder="e.g. Ayesha Rahman"
+              autoComplete="off"
+              autoFocus
+              required
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="staff-email">Work email</label>
+            <input
+              id="staff-email"
+              type="email"
+              inputMode="email"
+              value={form.email}
+              onChange={(event) => updateField('email', event.target.value)}
+              placeholder="name@company.com"
+              autoComplete="off"
+              disabled={Boolean(editing)}
+              required
+            />
+            {editing ? <small className="field-hint">Email is used to sign in and cannot be changed here.</small> : null}
+          </div>
+
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="staff-job">Job title</label>
+              <input
+                id="staff-job"
+                type="text"
+                value={form.jobTitle}
+                onChange={(event) => updateField('jobTitle', event.target.value)}
+                placeholder="e.g. Sales associate"
+                autoComplete="off"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="staff-phone">Phone</label>
+              <input
+                id="staff-phone"
+                type="tel"
+                inputMode="tel"
+                value={form.phone}
+                onChange={(event) => updateField('phone', event.target.value)}
+                placeholder="Optional"
+                autoComplete="off"
+              />
+            </div>
+          </div>
+
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="staff-salary">Monthly salary</label>
+              <input
+                id="staff-salary"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                value={form.monthlySalary}
+                onChange={(event) => updateField('monthlySalary', event.target.value)}
+                placeholder="0"
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="staff-joined">Joining date</label>
+              <input
+                id="staff-joined"
+                type="date"
+                value={form.joinedAt}
+                max={data?.today}
+                onChange={(event) => updateField('joinedAt', event.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="staff-password">{editing ? 'New password' : 'Password'}</label>
+            <input
+              id="staff-password"
+              type="password"
+              value={form.password}
+              onChange={(event) => updateField('password', event.target.value)}
+              placeholder={editing ? 'Leave blank to keep current password' : 'At least 8 characters'}
+              autoComplete="new-password"
+              required={!editing}
+            />
+            <small className="field-hint">
+              {editing
+                ? 'Only fill this in if they forgot their password.'
+                : 'Share this email and password with the staff member privately.'}
+            </small>
+          </div>
+
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={closeModal} disabled={saving}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? 'Saving…' : editing ? 'Save changes' : 'Add staff member'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
+    </>
+  );
+}

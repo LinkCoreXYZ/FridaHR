@@ -1,0 +1,164 @@
+import bcrypt from 'bcryptjs';
+import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/api-auth';
+import { adminEmail, normalizeEmail } from '@/lib/auth';
+import { query } from '@/lib/db';
+import { isValidDateStr, todayInTz } from '@/lib/dates';
+import { handleError, HttpError, readJson } from '@/lib/http';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+type StaffBody = {
+  name?: unknown;
+  email?: unknown;
+  password?: unknown;
+  jobTitle?: unknown;
+  phone?: unknown;
+  monthlySalary?: unknown;
+  joinedAt?: unknown;
+};
+
+type EmployeeDbRow = {
+  id: number;
+  name: string;
+  email: string;
+  job_title: string;
+  phone: string;
+  monthly_salary: number;
+  joined_at: string;
+  active: boolean;
+  created_at: string;
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const EMPLOYEE_SELECT = `
+  SELECT id, name, email, job_title, phone, monthly_salary::float8 AS monthly_salary,
+         to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at
+  FROM employees
+`;
+
+function mapEmployee(row: EmployeeDbRow) {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    jobTitle: row.job_title,
+    phone: row.phone,
+    monthlySalary: Number(row.monthly_salary),
+    joinedAt: row.joined_at,
+    active: row.active,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+function validateName(value: unknown): string {
+  const name = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+  if (name.length < 2) throw new HttpError('Enter the staff member’s full name.', 400);
+  if (name.length > 80) throw new HttpError('Keep the name under 80 characters.', 400);
+  return name;
+}
+
+function validateJobTitle(value: unknown): string {
+  const title = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+  if (title.length > 80) throw new HttpError('Keep the job title under 80 characters.', 400);
+  return title || 'Team member';
+}
+
+function validatePhone(value: unknown): string {
+  const phone = typeof value === 'string' ? value.trim() : '';
+  if (phone.length > 40) throw new HttpError('Keep the phone number under 40 characters.', 400);
+  return phone;
+}
+
+function validateSalary(value: unknown): number {
+  const salary = Number(value);
+  if (!Number.isFinite(salary) || salary < 0) {
+    throw new HttpError('Monthly salary must be zero or a positive number.', 400);
+  }
+  if (salary > 1_000_000_000) throw new HttpError('That monthly salary is too large.', 400);
+  return Math.round((salary + Number.EPSILON) * 100) / 100;
+}
+
+function validateJoinedAt(value: unknown, today: string): string {
+  if (!isValidDateStr(value)) throw new HttpError('Choose a valid joining date.', 400);
+  if (value > today) throw new HttpError('Joining date cannot be in the future.', 400);
+  if (value < '1990-01-01') throw new HttpError('Choose a joining date from 1990 or later.', 400);
+  return value;
+}
+
+function validatePassword(value: unknown, required: boolean): string | null {
+  if (value === undefined || value === null || value === '') {
+    if (required) throw new HttpError('Create a password with at least 8 characters.', 400);
+    return null;
+  }
+  const password = String(value);
+  if (password.length < 8) throw new HttpError('Password must have at least 8 characters.', 400);
+  if (password.length > 72) throw new HttpError('Password must be 72 characters or fewer.', 400);
+  return password;
+}
+
+export async function GET() {
+  try {
+    await requireAdminApi();
+    const rows = await query<EmployeeDbRow>(`${EMPLOYEE_SELECT} ORDER BY active DESC, name ASC`);
+    const employees = rows.map(mapEmployee);
+    return NextResponse.json({
+      employees,
+      today: todayInTz(),
+      summary: {
+        total: employees.length,
+        active: employees.filter((item) => item.active).length,
+        monthlyBase: employees.filter((item) => item.active).reduce((sum, item) => sum + item.monthlySalary, 0),
+      },
+    });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    await requireAdminApi();
+    const today = todayInTz();
+    const body = await readJson<StaffBody>(request);
+
+    const name = validateName(body.name);
+    const email = normalizeEmail(typeof body.email === 'string' ? body.email : '');
+    if (!EMAIL_PATTERN.test(email) || email.length > 254) {
+      throw new HttpError('Enter a valid email address.', 400);
+    }
+    if (email === adminEmail()) {
+      throw new HttpError('That email belongs to the admin account. Use a different email for staff.', 409);
+    }
+    const password = validatePassword(body.password, true) as string;
+    const jobTitle = validateJobTitle(body.jobTitle);
+    const phone = validatePhone(body.phone);
+    const monthlySalary = validateSalary(body.monthlySalary);
+    const joinedAt = validateJoinedAt(body.joinedAt, today);
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    try {
+      const inserted = await query<EmployeeDbRow>(
+        `INSERT INTO employees (name, email, password_hash, job_title, phone, monthly_salary, joined_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::date)
+         RETURNING id, name, email, job_title, phone, monthly_salary::float8 AS monthly_salary,
+                   to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at`,
+        [name, email, passwordHash, jobTitle, phone, monthlySalary, joinedAt]
+      );
+      return NextResponse.json(
+        { ok: true, employee: mapEmployee(inserted[0]), message: `${name} was added to the team.` },
+        { status: 201 }
+      );
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') {
+        throw new HttpError('A staff member with this email already exists.', 409);
+      }
+      throw error;
+    }
+  } catch (error) {
+    return handleError(error);
+  }
+}

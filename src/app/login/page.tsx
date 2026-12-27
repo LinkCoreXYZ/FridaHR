@@ -1,0 +1,85 @@
+import type { Metadata } from 'next';
+import { CalendarCheck2, Coffee, ShieldCheck, WalletCards } from 'lucide-react';
+import { redirect } from 'next/navigation';
+import { Brand } from '@/components/Logo';
+import { LoginForm } from '@/components/LoginForm';
+import { getSession } from '@/lib/auth';
+
+export const metadata: Metadata = { title: 'Sign in' };
+export const dynamic = 'force-dynamic';
+
+export default async function LoginPage() {
+  const session = await getSession();
+  if (session) redirect(session.role === 'admin' ? '/admin' : '/staff');
+
+  return (
+    <main className="login-page">
+      <section className="login-showcase">
+        <div className="showcase-orbit orbit-one" aria-hidden="true" />
+        <div className="showcase-orbit orbit-two" aria-hidden="true" />
+        <div className="showcase-dots" aria-hidden="true" />
+        <div className="showcase-inner">
+          <Brand theme="dark" large />
+          <div className="showcase-copy">
+            <span className="showcase-pill">People operations, made simple</span>
+            <h1>
+              Your whole team,
+              <br />
+              in one calm place.
+            </h1>
+            <p>
+              Attendance, leave, and salaries for the Frida familia — without the paperwork.
+            </p>
+          </div>
+
+          <ul className="showcase-features">
+            <li>
+              <span className="feature-icon">
+                <Coffee size={19} />
+              </span>
+              <div>
+                <strong>One-tap time clock</strong>
+                <span>Clock in, take a break, and clock out from any phone.</span>
+              </div>
+            </li>
+            <li>
+              <span className="feature-icon">
+                <CalendarCheck2 size={19} />
+              </span>
+              <div>
+                <strong>Leave without the back-and-forth</strong>
+                <span>Staff send requests. Admin approves them in one click.</span>
+              </div>
+            </li>
+            <li>
+              <span className="feature-icon">
+                <WalletCards size={19} />
+              </span>
+              <div>
+                <strong>Salary sheet in seconds</strong>
+                <span>Attendance becomes a clear, ready-to-save monthly sheet.</span>
+              </div>
+            </li>
+          </ul>
+
+          <p className="showcase-foot">
+            <ShieldCheck size={16} /> Private workspace for the Frida familia team
+          </p>
+        </div>
+      </section>
+
+      <section className="login-panel">
+        <div className="login-card">
+          <div className="login-mobile-brand">
+            <Brand subtitle="People operations" />
+          </div>
+          <p className="eyebrow">Welcome back</p>
+          <h2>Sign in to your workspace</h2>
+          <p className="login-lead">Use your work email and password to continue.</p>
+          <LoginForm />
+        </div>
+        <p className="login-copyright">Frida HR · Frida familia</p>
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Frida familia">
+  <circle cx="256" cy="256" r="252" fill="#14233f"/>
+  <g fill="none" stroke="#ffffff" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
+    <!-- F -->
+    <path d="M86 290V171"/>
+    <path d="M86 171H151"/>
+    <path d="M86 229H135"/>
+    <!-- r -->
+    <path d="M173 290V214"/>
+    <path d="M173 243c2-22 17-32 39-28"/>
+    <!-- d -->
+    <circle cx="306" cy="252" r="40"/>
+    <path d="M347 290V164"/>
+    <!-- a -->
+    <circle cx="401" cy="252" r="39"/>
+    <path d="M441 211v79"/>
+  </g>
+  <!-- zipper -->
+  <g>
+    <circle cx="238" cy="157" r="17" fill="#e5323b"/>
+    <circle cx="238" cy="157" r="6" fill="#14233f"/>
+    <rect x="228" y="176" width="20" height="122" rx="7" fill="#e5323b"/>
+    <path d="M238 184V295" stroke="#14233f" stroke-width="3"/>
+    <g stroke="#ffffff" stroke-width="3.4" stroke-linecap="round">
+      <path d="M228 190h-6M248 190h6M228 201h-6M248 201h6M228 212h-6M248 212h6M228 223h-6M248 223h6M228 234h-6M248 234h6M228 245h-6M248 245h6M228 256h-6M248 256h6M228 267h-6M248 267h6M228 278h-6M248 278h6M228 289h-6M248 289h6"/>
+    </g>
+  </g>
+  <!-- familia wordmark, drawn as paths so it renders the same everywhere -->
+  <rect x="113" y="320" width="286" height="70" rx="15" fill="#e5323b"/>
+  <g transform="translate(160 0)" fill="none" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- f -->
+    <path d="M10 370V346c0-11 11-12 15-7"/>
+    <path d="M0 349h25"/>
+    <!-- a -->
+    <circle cx="48" cy="357" r="11.5"/>
+    <path d="M61 344v26"/>
+    <!-- m -->
+    <path d="M78 370v-26"/>
+    <path d="M78 352c0-13 16-13 16 0v18"/>
+    <path d="M94 352c0-13 16-13 16 0v18"/>
+    <!-- i -->
+    <path d="M125 346v24"/>
+    <circle cx="125" cy="334" r="4.2" fill="#ffffff" stroke="none"/>
+    <!-- l -->
+    <path d="M140 331v39"/>
+    <!-- i -->
+    <path d="M155 346v24"/>
+    <circle cx="155" cy="334" r="4.2" fill="#ffffff" stroke="none"/>
+    <!-- a -->
+    <circle cx="179" cy="357" r="11.5"/>
+    <path d="M192 344v26"/>
+  </g>
+</svg>
