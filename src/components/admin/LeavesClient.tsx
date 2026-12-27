@@ -65,6 +65,7 @@ export function LeavesClient() {
   const [toast, setToast] = useState<ToastState>(null);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [note, setNote] = useState('');
+  const [paidLeave, setPaidLeave] = useState(false);
   const [decisionError, setDecisionError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -90,6 +91,7 @@ export function LeavesClient() {
   function openDecision(leave: LeaveRequest, status: 'approved' | 'rejected') {
     setDecision({ leave, status });
     setNote('');
+    setPaidLeave(false);
     setDecisionError('');
   }
 
@@ -105,7 +107,7 @@ export function LeavesClient() {
     try {
       const result = await apiFetch<{ message: string }>(`/api/admin/leaves/${decision.leave.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status: decision.status, adminNote: note }),
+        body: JSON.stringify({ status: decision.status, adminNote: note, paid: decision.status === 'approved' ? paidLeave : false }),
       });
       setToast({ type: 'success', message: result.message });
       setDecision(null);
@@ -197,6 +199,7 @@ export function LeavesClient() {
 
                   <div className="leave-facts">
                     <Badge tone={TYPE_TONES[leave.leaveType] || 'neutral'}>{leave.leaveType} leave</Badge>
+                    {leave.status === 'approved' && leave.paid ? <Badge tone="green">Paid</Badge> : null}
                     <span className="leave-dates">
                       <CalendarDays size={16} />
                       {rangeLabel(leave)}
@@ -290,6 +293,17 @@ export function LeavesClient() {
               />
               <small className="field-hint">This note appears on their leave request.</small>
             </div>
+            {decision.status === 'approved' ? (
+              <label className="checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <input
+                  type="checkbox"
+                  checked={paidLeave}
+                  onChange={(event) => setPaidLeave(event.target.checked)}
+                  disabled={saving}
+                />
+                <span>Paid leave (count it as paid time off)</span>
+              </label>
+            ) : null}
             <div className="modal-actions">
               <button type="button" className="btn btn-ghost" onClick={closeDecision} disabled={saving}>
                 Cancel

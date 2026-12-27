@@ -148,9 +148,17 @@ export function StaffClient() {
       setFormError('Enter the staff member’s full name.');
       return;
     }
-    if (!editing && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setFormError('Enter a valid email address.');
-      return;
+    if (!editing) {
+      const login = form.email.trim();
+      if (login.includes('@')) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login)) {
+          setFormError('Enter a valid email address.');
+          return;
+        }
+      } else if (!/^\+?[0-9]{7,20}$/.test(login.replace(/\s+/g, ''))) {
+        setFormError('Enter a valid mobile number or email address.');
+        return;
+      }
     }
     if (!editing && form.password.length < 8) {
       setFormError('Create a password with at least 8 characters.');
@@ -339,7 +347,7 @@ export function StaffClient() {
 
                   <div className="staff-contact">
                     <span>
-                      <Mail size={15} /> {employee.email}
+                      {employee.email.includes('@') ? <Mail size={15} /> : <Phone size={15} />} {employee.email}
                     </span>
                     <span>
                       <Phone size={15} /> {employee.phone || 'No phone added'}
@@ -385,7 +393,7 @@ export function StaffClient() {
         subtitle={
           editing
             ? 'Update their role, pay, or login password.'
-            : 'They will use this email and password to sign in and clock in.'
+            : 'They will use this login and password to sign in and clock in.'
         }
       >
         <form className="form-stack" onSubmit={onSubmit} noValidate>
@@ -406,19 +414,19 @@ export function StaffClient() {
           </div>
 
           <div className="field">
-            <label htmlFor="staff-email">Work email</label>
+            <label htmlFor="staff-email">Work email or mobile number</label>
             <input
               id="staff-email"
-              type="email"
-              inputMode="email"
+              type="text"
+              inputMode="text"
               value={form.email}
               onChange={(event) => updateField('email', event.target.value)}
-              placeholder="name@company.com"
+              placeholder="name@company.com or 017xxxxxxxx"
               autoComplete="off"
               disabled={Boolean(editing)}
               required
             />
-            {editing ? <small className="field-hint">Email is used to sign in and cannot be changed here.</small> : null}
+            {editing ? <small className="field-hint">Login is used to sign in and cannot be changed here.</small> : null}
           </div>
 
           <div className="form-grid">
