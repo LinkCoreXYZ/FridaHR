@@ -43,6 +43,8 @@ type PayrollRow = {
   absentDays: number;
   dailyRate: number;
   absenceDeduction: number;
+  overtimeDays: number;
+  overtimePay: number;
   bonus: number;
   otherDeduction: number;
   netSalary: number;
@@ -64,6 +66,7 @@ type PayrollData = {
     totalBase: number;
     totalNet: number;
     totalAbsenceDeduction: number;
+    totalOvertimePay: number;
     totalBonus: number;
     totalOtherDeduction: number;
   };
@@ -154,7 +157,7 @@ export function PayrollClient() {
         const bonus = Number.isFinite(rawBonus) ? rawBonus : 0;
         const other = Number.isFinite(rawOther) ? rawOther : 0;
         if (round2(bonus) !== round2(row.bonus) || round2(other) !== round2(row.otherDeduction)) dirty = true;
-        acc.totalNet += round2(row.monthlySalary + bonus - other - row.absenceDeduction);
+        acc.totalNet += round2(row.monthlySalary + bonus - other - row.absenceDeduction + row.overtimePay);
         acc.totalBonus += bonus;
         acc.totalOtherDeduction += other;
         return acc;
@@ -186,7 +189,7 @@ export function PayrollClient() {
     const edit = edits[row.employeeId];
     const bonus = amountOf(edit?.bonus.trim() === '' ? 0 : edit?.bonus);
     const other = amountOf(edit?.otherDeduction.trim() === '' ? 0 : edit?.otherDeduction);
-    return round2(row.monthlySalary + bonus - other - row.absenceDeduction);
+    return round2(row.monthlySalary + bonus - other - row.absenceDeduction + row.overtimePay);
   }
 
   async function saveSheet() {
@@ -234,6 +237,7 @@ export function PayrollClient() {
       'Absent days',
       `Daily rate (${CURRENCY})`,
       `Absence deduction (${CURRENCY})`,
+      `Overtime pay (${CURRENCY})`,
       `Bonus (${CURRENCY})`,
       `Other deduction (${CURRENCY})`,
       `Net salary (${CURRENCY})`,
@@ -258,6 +262,7 @@ export function PayrollClient() {
           row.absentDays,
           row.dailyRate.toFixed(2),
           row.absenceDeduction.toFixed(2),
+          row.overtimePay.toFixed(2),
           bonus.toFixed(2),
           other.toFixed(2),
           rowNet(row).toFixed(2),
@@ -380,7 +385,7 @@ export function PayrollClient() {
             <p>
               <strong>How pay is calculated:</strong> monthly salary − (absent weekdays × daily rate) + bonus −
               other deduction. Daily rate = monthly salary ÷ {data.totalWorkingDays} weekdays in {data.monthLabel}.
-              Approved leave is paid. Only completed weekdays are counted, so today never creates a deduction.
+              Approved leave is unpaid unless an admin marks it paid. Friday sign-in counts as overtime at the regular daily rate. Only completed weekdays are counted, so today never creates a deduction.
             </p>
           </div>
 
@@ -445,6 +450,7 @@ export function PayrollClient() {
                         <th className="num">Leave</th>
                         <th className="num">Absent</th>
                         <th>Absence deduction</th>
+                        <th>Overtime pay</th>
                         <th>Bonus</th>
                         <th>Other deduction</th>
                         <th>Net salary</th>
@@ -482,6 +488,9 @@ export function PayrollClient() {
                             </td>
                             <td className={row.absenceDeduction > 0 ? 'money-cell text-danger' : 'money-cell'}>
                               −{money(row.absenceDeduction)}
+                            </td>
+                            <td className="money-cell">
+                              {money(row.overtimePay)}
                             </td>
                             <td>
                               <input
@@ -571,6 +580,10 @@ export function PayrollClient() {
                         <div>
                           <span>Absent</span>
                           <strong className={row.absentDays > 0 ? 'text-danger' : undefined}>{row.absentDays} {row.absentDays === 1 ? 'day' : 'days'}</strong>
+                        </div>
+                        <div>
+                          <span>Overtime pay</span>
+                          <strong>{money(row.overtimePay)}</strong>
                         </div>
                       </div>
 

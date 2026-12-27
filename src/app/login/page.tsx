@@ -14,6 +14,27 @@ export default async function LoginPage() {
 
   return (
     <main className="login-page">
+      <style>{`
+        .login-card {
+          width: 100%;
+          max-width: 430px;
+          padding: 34px;
+          border: 1px solid var(--line);
+          border-radius: 26px;
+          background: rgba(255, 255, 255, 0.92);
+          box-shadow: 0 24px 60px -34px rgba(20, 35, 63, 0.35);
+          backdrop-filter: blur(8px);
+        }
+        .login-copyright a {
+          color: var(--blue-dark);
+          font-weight: 700;
+          text-decoration: none;
+        }
+        .login-copyright a:hover {
+          color: var(--blue);
+          text-decoration: underline;
+        }
+      `}</style>
       <section className="login-showcase">
         <div className="showcase-orbit orbit-one" aria-hidden="true" />
         <div className="showcase-orbit orbit-two" aria-hidden="true" />
@@ -75,10 +96,13 @@ export default async function LoginPage() {
           </div>
           <p className="eyebrow">Welcome back</p>
           <h2>Sign in to your workspace</h2>
-          <p className="login-lead">Use your work email and password to continue.</p>
+          <p className="login-lead">Use your email or mobile number and password to continue.</p>
           <LoginForm />
         </div>
-        <p className="login-copyright">Frida HR · Frida familia</p>
+        <p className="login-copyright">
+          <a href="https://frida.fashion" target="_blank" rel="noreferrer">Frida familia</a>
+          {' · '}Frida HR{' · '}Developed by Tasmon Islam
+        </p>
       </section>
     </main>
   );

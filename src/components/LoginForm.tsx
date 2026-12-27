@@ -46,14 +46,14 @@ export function LoginForm() {
       ) : null}
 
       <div className="field">
-        <label htmlFor="login-email">Email address</label>
+        <label htmlFor="login-email">Email or mobile number</label>
         <input
           id="login-email"
           name="email"
-          type="email"
-          inputMode="email"
+          type="text"
+          inputMode="text"
           autoComplete="username"
-          placeholder="you@company.com"
+          placeholder="you@company.com or 017xxxxxxxx"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required
@@ -100,7 +100,7 @@ export function LoginForm() {
 
       <div className="login-help">
         <LockKeyhole size={15} />
-        <span>Admin uses the email and password set in the server settings. Staff use the login given by the admin.</span>
+        <span>Admins use the email or mobile and password set in the server settings. Staff use the login given by their admin.</span>
       </div>
     </form>
   );
