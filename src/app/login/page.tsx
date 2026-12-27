@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { CalendarCheck2, Coffee, ShieldCheck, WalletCards } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { Brand } from '@/components/Logo';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { LoginForm } from '@/components/LoginForm';
 import { getSession } from '@/lib/auth';
 
@@ -21,7 +22,7 @@ export default async function LoginPage() {
           padding: 34px;
           border: 1px solid var(--line);
           border-radius: 26px;
-          background: rgba(255, 255, 255, 0.92);
+          background: var(--card);
           box-shadow: 0 24px 60px -34px rgba(20, 35, 63, 0.35);
           backdrop-filter: blur(8px);
         }
@@ -99,8 +100,11 @@ export default async function LoginPage() {
           <p className="login-lead">Use your email or mobile number and password to continue.</p>
           <LoginForm />
         </div>
+        <div className="login-theme">
+          <ThemeToggle />
+        </div>
         <p className="login-copyright">
-          <a href="https://frida.fashion" target="_blank" rel="noreferrer">Frida familia</a>
+          <a href="https://frida.fashion" target="_blank" rel="noreferrer">Frid Familia</a>
           {' · '}Frida HR{' · '}Developed by Tasmon Islam
         </p>
       </section>

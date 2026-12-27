@@ -17,6 +17,7 @@ import { useState, type ReactNode } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { InstallButton } from '@/components/InstallButton';
 import { Brand } from '@/components/Logo';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { cx } from '@/lib/client';
 import type { Role } from '@/lib/auth';
 
@@ -91,6 +92,7 @@ export function AppShell({
           </nav>
 
           <div className="side-bottom">
+            <ThemeToggle />
             <InstallButton />
             <div className="side-user">
               <Avatar name={user.name} seed={user.id ?? user.email} size="sm" />
@@ -116,6 +118,7 @@ export function AppShell({
       <header className="mobile-top">
         <Brand />
         <div className="mobile-top-actions">
+          <ThemeToggle compact />
           <InstallButton compact />
           <button
             type="button"

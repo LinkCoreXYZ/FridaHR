@@ -1,6 +1,7 @@
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/outfit';
 import './globals.css';
+import './theme.css';
 
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -39,8 +40,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var p=localStorage.getItem('frida-theme')||'auto';var d=p==='auto'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p;document.documentElement.dataset.theme=d;document.documentElement.dataset.themePreference=p;}catch(e){}})();",
+          }}
+        />
         {children}
         <PwaRegister />
       </body>
