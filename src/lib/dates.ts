@@ -63,7 +63,8 @@ export function todayInTz(timeZone = APP_TZ, now = new Date()): string {
 
 export function isWeekday(dateStr: string): boolean {
   const day = dateToUtc(dateStr).getUTCDay();
-  return day !== 0 && day !== 6;
+  // Frida Shop is open six days; Friday is the day off.
+  return day !== 5;
 }
 
 export function countWeekdays(start: string, end: string): number {

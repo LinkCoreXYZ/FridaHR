@@ -17,6 +17,7 @@ export type LeaveDbRow = {
   employee_name?: string;
   employee_email?: string;
   job_title?: string;
+  paid?: boolean;
 };
 
 export type LeaveRequest = {
@@ -34,6 +35,7 @@ export type LeaveRequest = {
   employeeName?: string;
   employeeEmail?: string;
   jobTitle?: string;
+  paid?: boolean;
 };
 
 export function mapLeaveRow(row: LeaveDbRow): LeaveRequest {
@@ -45,6 +47,7 @@ export function mapLeaveRow(row: LeaveDbRow): LeaveRequest {
     reason: row.reason,
     status: row.status,
     adminNote: row.admin_note || '',
+    paid: Boolean(row.paid),
     createdAt: new Date(row.created_at).toISOString(),
     reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
     workingDays: countWeekdaysForLeave(row.start_date, row.end_date),

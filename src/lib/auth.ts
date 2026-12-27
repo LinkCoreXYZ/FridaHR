@@ -29,6 +29,12 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+export function normalizeLogin(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.includes('@')) return normalizeEmail(trimmed);
+  return trimmed.replace(/\s+/g, '');
+}
+
 export function adminEmail(): string {
   return normalizeEmail(process.env.ADMIN_EMAIL || '');
 }

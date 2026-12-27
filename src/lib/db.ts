@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS leave_requests (
   end_date DATE NOT NULL,
   reason TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  paid BOOLEAN NOT NULL DEFAULT FALSE,
   admin_note TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   reviewed_at TIMESTAMPTZ
@@ -56,6 +57,10 @@ CREATE TABLE IF NOT EXISTS leave_requests (
 
 CREATE INDEX IF NOT EXISTS leave_requests_employee_idx ON leave_requests (employee_id, start_date);
 CREATE INDEX IF NOT EXISTS leave_requests_status_idx ON leave_requests (status, created_at);
+
+ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS paid BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE payroll_entries ADD COLUMN IF NOT EXISTS overtime_days INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE payroll_entries ADD COLUMN IF NOT EXISTS overtime_pay NUMERIC(12,2) NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS payroll_entries (
   id SERIAL PRIMARY KEY,
@@ -71,6 +76,8 @@ CREATE TABLE IF NOT EXISTS payroll_entries (
   absence_deduction NUMERIC(12,2) NOT NULL,
   bonus NUMERIC(12,2) NOT NULL DEFAULT 0,
   other_deduction NUMERIC(12,2) NOT NULL DEFAULT 0,
+  overtime_days INTEGER NOT NULL DEFAULT 0,
+  overtime_pay NUMERIC(12,2) NOT NULL DEFAULT 0,
   net_salary NUMERIC(12,2) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
