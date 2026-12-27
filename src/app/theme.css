@@ -1,42 +1,74 @@
 /* Theme toggle and dark mode */
 
 .theme-toggle {
+  position: relative;
   display: inline-flex;
-  gap: 4px;
-  padding: 4px;
+}
+
+.theme-toggle-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.theme-toggle-compact {
-  padding: 3px;
+.theme-toggle-button:hover {
+  background: var(--paper-2);
+  border-color: var(--line-strong);
 }
 
-.theme-toggle-btn {
-  padding: 6px 10px;
+.theme-toggle-button-compact {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 150px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 90;
+}
+
+.theme-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: var(--muted);
-  font: 600 12px/1.2 var(--font-body);
+  color: var(--ink);
+  font: 500 14px/1.2 var(--font-body);
+  text-align: left;
   cursor: pointer;
 }
 
-.theme-toggle-btn:hover {
-  color: var(--ink);
+.theme-menu-item:hover {
   background: var(--paper-2);
 }
 
-.theme-toggle-btn.active {
-  background: var(--navy);
-  color: #fff;
-}
-
-.login-theme {
-  display: flex;
-  justify-content: center;
-  margin: 18px 0 8px;
+.theme-menu-item.active {
+  background: var(--paper-2);
+  color: var(--blue-dark);
+  font-weight: 700;
 }
 
 html[data-theme='dark'] {
@@ -122,6 +154,10 @@ html[data-theme='dark'] .btn-primary:hover:not(:disabled) {
 
 html[data-theme='dark'] .btn-on-dark {
   color: #14233f;
+}
+
+html[data-theme='dark'] .field label {
+  color: #cbd5e1;
 }
 
 .theme-floating {
