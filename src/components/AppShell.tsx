@@ -92,7 +92,6 @@ export function AppShell({
           </nav>
 
           <div className="side-bottom">
-            <ThemeToggle />
             <InstallButton />
             <div className="side-user">
               <Avatar name={user.name} seed={user.id ?? user.email} size="sm" />
@@ -134,6 +133,9 @@ export function AppShell({
       </header>
 
       <main className="main">{children}</main>
+      <div className="theme-floating">
+        <ThemeToggle compact />
+      </div>
 
       <nav className="bottom-nav" aria-label="Main navigation">
         {nav.map((item) => {

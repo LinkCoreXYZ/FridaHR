@@ -123,3 +123,16 @@ html[data-theme='dark'] .btn-primary:hover:not(:disabled) {
 html[data-theme='dark'] .btn-on-dark {
   color: #14233f;
 }
+
+.theme-floating {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 80;
+}
+
+@media (max-width: 900px) {
+  .theme-floating {
+    display: none;
+  }
+}
