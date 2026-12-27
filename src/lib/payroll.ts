@@ -30,6 +30,8 @@ export type PayrollRow = {
   absentDays: number;
   dailyRate: number;
   absenceDeduction: number;
+  overtimeDays: number;
+  overtimePay: number;
   bonus: number;
   otherDeduction: number;
   netSalary: number;
@@ -51,6 +53,7 @@ export type PayrollResult = {
     totalBase: number;
     totalNet: number;
     totalAbsenceDeduction: number;
+    totalOvertimePay: number;
     totalBonus: number;
     totalOtherDeduction: number;
   };
@@ -76,12 +79,15 @@ type LeaveDbRow = {
   employee_id: number;
   start_date: string;
   end_date: string;
+  paid: boolean;
 };
 
 type SavedPayrollDbRow = {
   employee_id: number;
   bonus: number;
   other_deduction: number;
+  overtime_days: number;
+  overtime_pay: number;
   updated_at: string;
 };
 
@@ -142,7 +148,7 @@ export async function computePayroll(month: string): Promise<PayrollResult> {
     ),
     query<LeaveDbRow>(
       `SELECT l.employee_id, to_char(l.start_date, 'YYYY-MM-DD') AS start_date,
-              to_char(l.end_date, 'YYYY-MM-DD') AS end_date
+              to_char(l.end_date, 'YYYY-MM-DD') AS end_date, l.paid
        FROM leave_requests l
        WHERE l.status = 'approved' AND l.start_date <= $2::date AND l.end_date >= $1::date`,
       [start, end]
@@ -176,8 +182,11 @@ export async function computePayroll(month: string): Promise<PayrollResult> {
     const presentSet = attendanceByEmployee.get(employee.id) ?? new Set<string>();
     const presentDays = presentSet.size;
     let presentWorkdays = 0;
+    let overtimeDays = 0;
     for (const date of presentSet) {
       if (date <= calculationEnd && isWeekday(date)) presentWorkdays += 1;
+      // Friday is the shop's day off, so signing in on Friday is overtime.
+      if (date <= calculationEnd && !isWeekday(date)) overtimeDays += 1;
     }
 
     const rangeStart = start > employee.joined_at ? start : employee.joined_at;
@@ -186,9 +195,10 @@ export async function computePayroll(month: string): Promise<PayrollResult> {
         ? countWeekdays(rangeStart, calculationEnd)
         : 0;
 
-    // Approved leave is paid. Only weekdays not already worked count as leave days.
+    // Approved leave is unpaid unless an admin marked it paid.
     const leaveDates = new Set<string>();
     for (const leave of leavesByEmployee.get(employee.id) ?? []) {
+      if (!leave.paid) continue;
       const from = leave.start_date > rangeStart ? leave.start_date : rangeStart;
       const to = leave.end_date < calculationEnd ? leave.end_date : calculationEnd;
       if (from > to) continue;
@@ -202,10 +212,11 @@ export async function computePayroll(month: string): Promise<PayrollResult> {
     const monthlySalary = roundMoney(Number(employee.monthly_salary) || 0);
     const dailyRate = totalWorkingDays > 0 ? roundMoney(monthlySalary / totalWorkingDays) : 0;
     const absenceDeduction = roundMoney(absentDays * dailyRate);
+    const overtimePay = roundMoney(overtimeDays * dailyRate);
     const saved = savedByEmployee.get(employee.id);
     const bonus = roundMoney(saved?.bonus ?? 0);
     const otherDeduction = roundMoney(saved?.other_deduction ?? 0);
-    const netSalary = roundMoney(monthlySalary + bonus - otherDeduction - absenceDeduction);
+    const netSalary = roundMoney(monthlySalary + bonus - otherDeduction - absenceDeduction + overtimePay);
 
     if (saved?.updated_at) {
       const stamp = new Date(saved.updated_at).toISOString();
@@ -228,6 +239,8 @@ export async function computePayroll(month: string): Promise<PayrollResult> {
       absentDays,
       dailyRate,
       absenceDeduction,
+      overtimeDays,
+      overtimePay,
       bonus,
       otherDeduction,
       netSalary,
@@ -241,6 +254,7 @@ export async function computePayroll(month: string): Promise<PayrollResult> {
       acc.totalBase += row.monthlySalary;
       acc.totalNet += row.netSalary;
       acc.totalAbsenceDeduction += row.absenceDeduction;
+      acc.totalOvertimePay += row.overtimePay;
       acc.totalBonus += row.bonus;
       acc.totalOtherDeduction += row.otherDeduction;
       return acc;
@@ -250,6 +264,7 @@ export async function computePayroll(month: string): Promise<PayrollResult> {
       totalBase: 0,
       totalNet: 0,
       totalAbsenceDeduction: 0,
+      totalOvertimePay: 0,
       totalBonus: 0,
       totalOtherDeduction: 0,
     }
@@ -257,6 +272,7 @@ export async function computePayroll(month: string): Promise<PayrollResult> {
   summary.totalBase = roundMoney(summary.totalBase);
   summary.totalNet = roundMoney(summary.totalNet);
   summary.totalAbsenceDeduction = roundMoney(summary.totalAbsenceDeduction);
+  summary.totalOvertimePay = roundMoney(summary.totalOvertimePay);
   summary.totalBonus = roundMoney(summary.totalBonus);
   summary.totalOtherDeduction = roundMoney(summary.totalOtherDeduction);
 
@@ -310,12 +326,12 @@ export async function savePayroll(month: string, overrides: PayrollOverride[]): 
       const override = overrideMap.get(row.employeeId);
       const bonus = override ? override.bonus : row.bonus;
       const otherDeduction = override ? override.otherDeduction : row.otherDeduction;
-      const netSalary = roundMoney(row.monthlySalary + bonus - otherDeduction - row.absenceDeduction);
+      const netSalary = roundMoney(row.monthlySalary + bonus - otherDeduction - row.absenceDeduction + row.overtimePay);
       await client.query(
         `INSERT INTO payroll_entries (
            employee_id, month, base_salary, working_days, expected_days, present_days, leave_days,
-           absent_days, daily_rate, absence_deduction, bonus, other_deduction, net_salary, updated_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW())
+           absent_days, daily_rate, absence_deduction, overtime_days, overtime_pay, bonus, other_deduction, net_salary, updated_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW())
          ON CONFLICT (employee_id, month) DO UPDATE SET
            base_salary = EXCLUDED.base_salary,
            working_days = EXCLUDED.working_days,
@@ -325,6 +341,8 @@ export async function savePayroll(month: string, overrides: PayrollOverride[]): 
            absent_days = EXCLUDED.absent_days,
            daily_rate = EXCLUDED.daily_rate,
            absence_deduction = EXCLUDED.absence_deduction,
+           overtime_days = EXCLUDED.overtime_days,
+           overtime_pay = EXCLUDED.overtime_pay,
            bonus = EXCLUDED.bonus,
            other_deduction = EXCLUDED.other_deduction,
            net_salary = EXCLUDED.net_salary,
@@ -340,6 +358,8 @@ export async function savePayroll(month: string, overrides: PayrollOverride[]): 
           row.absentDays,
           row.dailyRate,
           row.absenceDeduction,
+          row.overtimeDays,
+          row.overtimePay,
           bonus,
           otherDeduction,
           netSalary,
@@ -369,6 +389,8 @@ export async function savedPayrollForMonth(month: string): Promise<PayrollRow[]>
     absence_deduction: number;
     bonus: number;
     other_deduction: number;
+    overtime_days: number;
+    overtime_pay: number;
     net_salary: number;
     updated_at: string;
   }>(
@@ -376,8 +398,8 @@ export async function savedPayrollForMonth(month: string): Promise<PayrollRow[]>
             to_char(e.joined_at, 'YYYY-MM-DD') AS joined_at,
             p.base_salary::float8 AS base_salary, p.working_days, p.expected_days,
             p.present_days, p.leave_days, p.absent_days, p.daily_rate::float8 AS daily_rate,
-            p.absence_deduction::float8 AS absence_deduction, p.bonus::float8 AS bonus,
-            p.other_deduction::float8 AS other_deduction, p.net_salary::float8 AS net_salary,
+            p.absence_deduction::float8 AS absence_deduction, p.overtime_days, p.overtime_pay::float8 AS overtime_pay,
+            p.bonus::float8 AS bonus, p.other_deduction::float8 AS other_deduction, p.net_salary::float8 AS net_salary,
             p.updated_at
      FROM payroll_entries p JOIN employees e ON e.id = p.employee_id
      WHERE p.month = $1 ORDER BY e.name ASC`,
@@ -399,6 +421,8 @@ export async function savedPayrollForMonth(month: string): Promise<PayrollRow[]>
     absentDays: row.absent_days,
     dailyRate: Number(row.daily_rate),
     absenceDeduction: Number(row.absence_deduction),
+    overtimeDays: Number(row.overtime_days ?? 0),
+    overtimePay: Number(row.overtime_pay ?? 0),
     bonus: Number(row.bonus),
     otherDeduction: Number(row.other_deduction),
     netSalary: Number(row.net_salary),

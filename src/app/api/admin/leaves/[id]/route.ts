@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 type DecisionBody = {
   status?: unknown;
   adminNote?: unknown;
+  paid?: unknown;
 };
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -24,15 +25,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
     const adminNote = typeof body.adminNote === 'string' ? body.adminNote.trim() : '';
     if (adminNote.length > 500) throw new HttpError('Keep the note under 500 characters.', 400);
+    const paid = body.status === 'approved' && body.paid === true;
 
     const updated = await query<LeaveDbRow>(
       `UPDATE leave_requests
-       SET status = $2, admin_note = $3, reviewed_at = NOW()
+       SET status = $2, admin_note = $3, paid = $4, reviewed_at = NOW()
        WHERE id = $1 AND status = 'pending'
        RETURNING id, employee_id, leave_type, to_char(start_date, 'YYYY-MM-DD') AS start_date,
                  to_char(end_date, 'YYYY-MM-DD') AS end_date, reason, status, admin_note,
-                 created_at, reviewed_at`,
-      [id, body.status, adminNote]
+                 paid, created_at, reviewed_at`,
+      [id, body.status, adminNote, paid]
     );
 
     if (!updated[0]) {

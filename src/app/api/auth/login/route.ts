@@ -4,7 +4,7 @@ import {
   adminEmail,
   adminName,
   checkAdminCredentials,
-  normalizeEmail,
+  normalizeLogin,
   setSessionCookie,
 } from '@/lib/auth';
 import { query } from '@/lib/db';
@@ -21,22 +21,22 @@ type LoginBody = {
 export async function POST(request: Request) {
   try {
     const body = await readJson<LoginBody>(request);
-    const email = normalizeEmail(typeof body.email === 'string' ? body.email : '');
+    const login = normalizeLogin(typeof body.email === 'string' ? body.email : '');
     const password = typeof body.password === 'string' ? body.password : '';
 
-    if (!email || !password) {
-      throw new HttpError('Enter your email and password.', 400);
+    if (!login || !password) {
+      throw new HttpError('Enter your email or mobile number and password.', 400);
     }
-    if (email.length > 254 || password.length > 200) {
+    if (login.length > 254 || password.length > 200) {
       throw new HttpError('Email or password is not correct.', 401);
     }
 
     const adminConfigured = Boolean(adminEmail() && process.env.ADMIN_PASSWORD);
-    if (adminConfigured && checkAdminCredentials(email, password)) {
+    if (adminConfigured && checkAdminCredentials(login, password)) {
       await setSessionCookie({
         role: 'admin',
         id: null,
-        email,
+        email: login,
         name: adminName(),
       });
       return NextResponse.json({ ok: true, role: 'admin', redirect: '/admin' });
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       email: string;
       password_hash: string;
       active: boolean;
-    }>('SELECT id, name, email, password_hash, active FROM employees WHERE email = $1', [email]);
+    }>('SELECT id, name, email, password_hash, active FROM employees WHERE email = $1', [login]);
 
     const employee = rows[0];
     if (!employee) {

@@ -22,7 +22,7 @@ export async function GET(request: Request) {
         `SELECT l.id, l.employee_id, e.name AS employee_name, e.email AS employee_email,
                 e.job_title, l.leave_type, to_char(l.start_date, 'YYYY-MM-DD') AS start_date,
                 to_char(l.end_date, 'YYYY-MM-DD') AS end_date, l.reason, l.status, l.admin_note,
-                l.created_at, l.reviewed_at
+                l.paid, l.created_at, l.reviewed_at
          FROM leave_requests l JOIN employees e ON e.id = l.employee_id
          WHERE ($1 = 'all' OR l.status = $1)
          ORDER BY CASE l.status WHEN 'pending' THEN 0 ELSE 1 END,

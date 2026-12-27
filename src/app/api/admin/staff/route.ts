@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/api-auth';
-import { adminEmail, normalizeEmail } from '@/lib/auth';
+import { adminEmail, normalizeEmail, normalizeLogin } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { isValidDateStr, todayInTz } from '@/lib/dates';
 import { handleError, HttpError, readJson } from '@/lib/http';
@@ -125,12 +125,24 @@ export async function POST(request: Request) {
     const body = await readJson<StaffBody>(request);
 
     const name = validateName(body.name);
-    const email = normalizeEmail(typeof body.email === 'string' ? body.email : '');
-    if (!EMAIL_PATTERN.test(email) || email.length > 254) {
-      throw new HttpError('Enter a valid email address.', 400);
-    }
-    if (email === adminEmail()) {
-      throw new HttpError('That email belongs to the admin account. Use a different email for staff.', 409);
+    const rawLogin = typeof body.email === 'string' ? body.email.trim() : '';
+    const email = normalizeLogin(rawLogin);
+    const isEmail = rawLogin.includes('@');
+    if (isEmail) {
+      if (!EMAIL_PATTERN.test(email) || email.length > 254) {
+        throw new HttpError('Enter a valid email address.', 400);
+      }
+      if (email === adminEmail()) {
+        throw new HttpError('That email belongs to the admin account. Use a different email for staff.', 409);
+      }
+    } else {
+      const phoneLogin = email.replace(/\s+/g, '');
+      if (!/^\+?[0-9]{7,20}$/.test(phoneLogin)) {
+        throw new HttpError('Enter a valid mobile number or email address.', 400);
+      }
+      if (phoneLogin === adminEmail()) {
+        throw new HttpError('That mobile number belongs to the admin account. Use a different login for staff.', 409);
+      }
     }
     const password = validatePassword(body.password, true) as string;
     const jobTitle = validateJobTitle(body.jobTitle);
@@ -154,7 +166,7 @@ export async function POST(request: Request) {
       );
     } catch (error) {
       if ((error as { code?: string }).code === '23505') {
-        throw new HttpError('A staff member with this email already exists.', 409);
+        throw new HttpError('A staff member with this login already exists.', 409);
       }
       throw error;
     }
