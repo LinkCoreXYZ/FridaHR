@@ -104,7 +104,7 @@ export default async function LoginPage() {
           <ThemeToggle />
         </div>
         <p className="login-copyright">
-          <a href="https://frida.fashion" target="_blank" rel="noreferrer">Frid Familia</a>
+          <a href="https://frida.fashion" target="_blank" rel="noreferrer">Frida Familia</a>
           {' · '}Frida HR{' · '}Developed by Tasmon Islam
         </p>
       </section>

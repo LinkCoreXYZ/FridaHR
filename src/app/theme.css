@@ -49,8 +49,8 @@ html[data-theme='dark'] {
   --ink: #e5e7eb;
   --muted: #94a3b8;
   --muted-2: #64748b;
-  --navy: #020617;
-  --navy-deep: #000000;
+  --navy: #f1f5f9;
+  --navy-deep: #020617;
   --navy-soft: #1e293b;
   --blue: #60a5fa;
   --blue-dark: #93c5fd;
@@ -112,4 +112,14 @@ html[data-theme='dark'] .badge-neutral,
 html[data-theme='dark'] .badge-completed {
   background: #334155;
   color: #cbd5e1;
+}
+
+html[data-theme='dark'] .btn-primary,
+html[data-theme='dark'] .btn-primary:hover:not(:disabled) {
+  background: #1e3a8a;
+  color: #fff;
+}
+
+html[data-theme='dark'] .btn-on-dark {
+  color: #14233f;
 }
