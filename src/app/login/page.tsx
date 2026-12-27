@@ -15,6 +15,9 @@ export default async function LoginPage() {
 
   return (
     <main className="login-page">
+      <div className="theme-floating">
+        <ThemeToggle compact />
+      </div>
       <style>{`
         .login-card {
           width: 100%;
@@ -99,9 +102,6 @@ export default async function LoginPage() {
           <h2>Sign in to your workspace</h2>
           <p className="login-lead">Use your email or mobile number and password to continue.</p>
           <LoginForm />
-        </div>
-        <div className="login-theme">
-          <ThemeToggle />
         </div>
         <p className="login-copyright">
           <a href="https://frida.fashion" target="_blank" rel="noreferrer">Frida Familia</a>
