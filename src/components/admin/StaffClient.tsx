@@ -591,21 +591,32 @@ export function StaffClient() {
             </div>
           </div>
 
+          <div className="field">
+            <label htmlFor="staff-education">Highest level of education</label>
+            <select
+              id="staff-education"
+              value={form.education}
+              onChange={(event) => updateField('education', event.target.value)}
+            >
+              <option value="">Select</option>
+              {EDUCATION_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="form-grid">
             <div className="field">
-              <label htmlFor="staff-education">Highest level of education</label>
-              <select
-                id="staff-education"
-                value={form.education}
-                onChange={(event) => updateField('education', event.target.value)}
-              >
-                <option value="">Select</option>
-                {EDUCATION_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
+              <label htmlFor="staff-dob">Date of birth</label>
+              <input
+                id="staff-dob"
+                type="date"
+                value={form.dateOfBirth}
+                max={data?.today}
+                onChange={(event) => updateField('dateOfBirth', event.target.value)}
+              />
             </div>
             <div className="field">
               <label htmlFor="staff-blood">Blood group</label>
@@ -709,17 +720,6 @@ export function StaffClient() {
               type="text"
               value={form.nidNumber}
               onChange={(event) => updateField('nidNumber', event.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="staff-dob">Date of birth</label>
-            <input
-              id="staff-dob"
-              type="date"
-              value={form.dateOfBirth}
-              max={data?.today}
-              onChange={(event) => updateField('dateOfBirth', event.target.value)}
             />
           </div>
 
