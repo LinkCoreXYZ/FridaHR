@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SignJWT, jwtVerify } from 'jose';
+import { isActiveAdminAccount } from '@/lib/admin-accounts';
 
 export const SESSION_COOKIE = 'frida_session';
 const SESSION_DAYS = 7;
@@ -54,6 +55,14 @@ export function checkAdminCredentials(email: string, password: string): boolean 
   const configuredPassword = process.env.ADMIN_PASSWORD || '';
   if (!configuredEmail || !configuredPassword) return false;
   return safeEqual(normalizeEmail(email), configuredEmail) && safeEqual(password, configuredPassword);
+}
+
+export async function isAdminAccountActive(email: string): Promise<boolean> {
+  const normalized = normalizeEmail(email || '');
+  if (!normalized) return false;
+  const configured = adminEmail();
+  if (configured && normalized === configured && process.env.ADMIN_PASSWORD) return true;
+  return isActiveAdminAccount(normalized);
 }
 
 export async function createSessionToken(session: Session): Promise<string> {
@@ -114,6 +123,13 @@ export async function requireAdminPage(): Promise<Session> {
   const session = await getSession();
   if (!session) redirect('/login');
   if (session.role !== 'admin') redirect('/staff');
+  let active = false;
+  try {
+    active = await isAdminAccountActive(session.email);
+  } catch {
+    active = false;
+  }
+  if (!active) redirect('/login');
   return session;
 }
 

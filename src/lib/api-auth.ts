@@ -1,4 +1,4 @@
-import { getSession, type Session } from '@/lib/auth';
+import { getSession, isAdminAccountActive, type Session } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { HttpError } from '@/lib/http';
 
@@ -17,6 +17,10 @@ export async function requireAdminApi(): Promise<Session> {
   const session = await getSession();
   if (!session) throw new HttpError('Please sign in to continue.', 401);
   if (session.role !== 'admin') throw new HttpError('You do not have access to this page.', 403);
+  const active = await isAdminAccountActive(session.email);
+  if (!active) {
+    throw new HttpError('Your admin access is no longer active. Please sign in again.', 401);
+  }
   return session;
 }
 
