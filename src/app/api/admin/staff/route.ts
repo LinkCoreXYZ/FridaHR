@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
+import { findAdminAccount } from '@/lib/admin-accounts';
 import { requireAdminApi } from '@/lib/api-auth';
 import { adminEmail, normalizeEmail, normalizeLogin } from '@/lib/auth';
 import { query } from '@/lib/db';
@@ -222,6 +223,10 @@ export async function POST(request: Request) {
       }
       if (email === adminEmail()) {
         throw new HttpError('That email belongs to the admin account. Use a different email for staff.', 409);
+      }
+      const adminWithEmail = await findAdminAccount(email);
+      if (adminWithEmail) {
+        throw new HttpError('That email belongs to an admin account. Use a different email for staff.', 409);
       }
     } else {
       const phoneLogin = email.replace(/\s+/g, '');
