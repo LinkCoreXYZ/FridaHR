@@ -66,7 +66,12 @@ export default async function LoginPage() {
         }
         .showcase-tagline svg {
           flex: none;
+          width: 1.3em;
+          height: 1.3em;
           color: #ff9fa3;
+        }
+        .login-card .login-form {
+          margin-top: 26px;
         }
         @media (max-width: 1000px) {
           .showcase-copy p.showcase-tagline {
@@ -90,7 +95,7 @@ export default async function LoginPage() {
           <div className="showcase-copy">
             <span className="showcase-pill">People operations, made simple</span>
             <p className="showcase-tagline">
-              <ShieldCheck size={18} /> Private workspace for the Frida Familia team
+              <ShieldCheck size={26} /> Private workspace for the Frida Familia team
             </p>
           </div>
 
@@ -134,7 +139,6 @@ export default async function LoginPage() {
           </div>
           <p className="eyebrow">Welcome back</p>
           <h2>Sign in to your workspace</h2>
-          <p className="login-lead">Use your email or mobile number and password to continue.</p>
           <LoginForm />
         </div>
         <p className="login-copyright">
