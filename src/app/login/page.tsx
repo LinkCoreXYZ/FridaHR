@@ -4,14 +4,24 @@ import { redirect } from 'next/navigation';
 import { Brand } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { LoginForm } from '@/components/LoginForm';
-import { getSession } from '@/lib/auth';
+import { getSession, isAdminAccountActive } from '@/lib/auth';
 
 export const metadata: Metadata = { title: 'Sign in' };
 export const dynamic = 'force-dynamic';
 
 export default async function LoginPage() {
   const session = await getSession();
-  if (session) redirect(session.role === 'admin' ? '/admin' : '/staff');
+  if (session) {
+    let canContinue = true;
+    if (session.role === 'admin') {
+      try {
+        canContinue = await isAdminAccountActive(session.email);
+      } catch {
+        canContinue = false;
+      }
+    }
+    if (canContinue) redirect(session.role === 'admin' ? '/admin' : '/staff');
+  }
 
   return (
     <main className="login-page">
@@ -37,6 +47,13 @@ export default async function LoginPage() {
         .login-copyright a:hover {
           color: var(--blue);
           text-decoration: underline;
+        }
+        .login-copyright a.credit-dev,
+        .login-copyright a.credit-dev:hover {
+          color: inherit;
+          font-weight: inherit;
+          text-decoration: none;
+          background: none;
         }
         .showcase-copy p.showcase-tagline {
           display: flex;
@@ -122,7 +139,8 @@ export default async function LoginPage() {
         </div>
         <p className="login-copyright">
           <a href="https://frida.fashion" target="_blank" rel="noreferrer">Frida Familia</a>
-          {' · '}Developed by Tasmon Islam
+          {' · '}Developed by{' '}
+          <a className="credit-dev" href="https://tasmon.eu.org" target="_blank" rel="noreferrer">Tasmon Islam</a>
         </p>
       </section>
     </main>
