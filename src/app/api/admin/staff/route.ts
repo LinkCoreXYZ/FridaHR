@@ -15,6 +15,16 @@ type StaffBody = {
   password?: unknown;
   jobTitle?: unknown;
   phone?: unknown;
+  profilePicture?: unknown;
+  education?: unknown;
+  fatherName?: unknown;
+  motherName?: unknown;
+  presentAddress?: unknown;
+  permanentAddress?: unknown;
+  bloodGroup?: unknown;
+  emergencyContactName?: unknown;
+  emergencyContactNumber?: unknown;
+  nidNumber?: unknown;
   monthlySalary?: unknown;
   joinedAt?: unknown;
 };
@@ -25,6 +35,16 @@ type EmployeeDbRow = {
   email: string;
   job_title: string;
   phone: string;
+  profile_picture: string;
+  education: string;
+  father_name: string;
+  mother_name: string;
+  present_address: string;
+  permanent_address: string;
+  blood_group: string;
+  emergency_contact_name: string;
+  emergency_contact_number: string;
+  nid_number: string;
   monthly_salary: number;
   joined_at: string;
   active: boolean;
@@ -34,7 +54,9 @@ type EmployeeDbRow = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const EMPLOYEE_SELECT = `
-  SELECT id, name, email, job_title, phone, monthly_salary::float8 AS monthly_salary,
+  SELECT id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+         present_address, permanent_address, blood_group, emergency_contact_name,
+         emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
          to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at
   FROM employees
 `;
@@ -46,6 +68,16 @@ function mapEmployee(row: EmployeeDbRow) {
     email: row.email,
     jobTitle: row.job_title,
     phone: row.phone,
+    profilePicture: row.profile_picture,
+    education: row.education,
+    fatherName: row.father_name,
+    motherName: row.mother_name,
+    presentAddress: row.present_address,
+    permanentAddress: row.permanent_address,
+    bloodGroup: row.blood_group,
+    emergencyContactName: row.emergency_contact_name,
+    emergencyContactNumber: row.emergency_contact_number,
+    nidNumber: row.nid_number,
     monthlySalary: Number(row.monthly_salary),
     joinedAt: row.joined_at,
     active: row.active,
@@ -86,6 +118,38 @@ function validateJoinedAt(value: unknown, today: string): string {
   if (value > today) throw new HttpError('Joining date cannot be in the future.', 400);
   if (value < '1990-01-01') throw new HttpError('Choose a joining date from 1990 or later.', 400);
   return value;
+}
+
+const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
+const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+function validateProfilePicture(value: unknown): string {
+  if (value === undefined || value === null || value === '') return '';
+  const picture = String(value);
+  if (!picture.startsWith('data:image/')) {
+    throw new HttpError('Choose a valid profile picture.', 400);
+  }
+  if (!picture.includes(';base64,')) {
+    throw new HttpError('Choose a valid profile picture.', 400);
+  }
+  if (picture.length > 2_000_000) {
+    throw new HttpError('Profile picture must be smaller than 1.5 MB.', 400);
+  }
+  return picture;
+}
+
+function validateChoice(value: unknown, options: string[], fallback = ''): string {
+  if (value === undefined || value === null || value === '') return fallback;
+  const choice = String(value).trim();
+  if (!options.includes(choice)) throw new HttpError('Choose a valid option.', 400);
+  return choice;
+}
+
+function validateText(value: unknown, label: string, maxLength: number): string {
+  if (value === undefined || value === null) return '';
+  const text = String(value).trim().replace(/\s+/g, ' ');
+  if (text.length > maxLength) throw new HttpError(`Keep ${label} under ${maxLength} characters.`, 400);
+  return text;
 }
 
 function validatePassword(value: unknown, required: boolean): string | null {
@@ -147,6 +211,16 @@ export async function POST(request: Request) {
     const password = validatePassword(body.password, true) as string;
     const jobTitle = validateJobTitle(body.jobTitle);
     const phone = validatePhone(body.phone);
+    const profilePicture = validateProfilePicture(body.profilePicture);
+    const education = validateChoice(body.education, EDUCATION_OPTIONS);
+    const fatherName = validateText(body.fatherName, 'the father’s name', 80);
+    const motherName = validateText(body.motherName, 'the mother’s name', 80);
+    const presentAddress = validateText(body.presentAddress, 'the present address', 300);
+    const permanentAddress = validateText(body.permanentAddress, 'the permanent address', 300);
+    const bloodGroup = validateChoice(body.bloodGroup, BLOOD_GROUP_OPTIONS);
+    const emergencyContactName = validateText(body.emergencyContactName, 'the emergency contact name', 80);
+    const emergencyContactNumber = validateText(body.emergencyContactNumber, 'the emergency contact number', 40);
+    const nidNumber = validateText(body.nidNumber, 'the NID number', 40);
     const monthlySalary = validateSalary(body.monthlySalary);
     const joinedAt = validateJoinedAt(body.joinedAt, today);
 
@@ -154,11 +228,17 @@ export async function POST(request: Request) {
 
     try {
       const inserted = await query<EmployeeDbRow>(
-        `INSERT INTO employees (name, email, password_hash, job_title, phone, monthly_salary, joined_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::date)
-         RETURNING id, name, email, job_title, phone, monthly_salary::float8 AS monthly_salary,
+        `INSERT INTO employees (name, email, password_hash, job_title, phone, profile_picture, education,
+                                father_name, mother_name, present_address, permanent_address, blood_group,
+                                emergency_contact_name, emergency_contact_number, nid_number, monthly_salary, joined_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::date)
+         RETURNING id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+                   present_address, permanent_address, blood_group, emergency_contact_name,
+                   emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
                    to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at`,
-        [name, email, passwordHash, jobTitle, phone, monthlySalary, joinedAt]
+        [name, email, passwordHash, jobTitle, phone, profilePicture, education, fatherName, motherName,
+         presentAddress, permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber,
+         nidNumber, monthlySalary, joinedAt]
       );
       return NextResponse.json(
         { ok: true, employee: mapEmployee(inserted[0]), message: `${name} was added to the team.` },
