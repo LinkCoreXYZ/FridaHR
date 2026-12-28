@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { InstallButton } from '@/components/InstallButton';
 import { Brand } from '@/components/Logo';
@@ -23,21 +23,27 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { cx } from '@/lib/client';
 import type { Role } from '@/lib/auth';
 
-type NavItem = { href: string; label: string; shortLabel?: string; icon: LucideIcon };
+type NavItem = {
+  href: string;
+  label: string;
+  shortLabel?: string;
+  icon: LucideIcon;
+  mobileMenu?: boolean;
+};
 
 const ADMIN_NAV: NavItem[] = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
-  { href: '/admin/profile', label: 'Profile', icon: UserRound },
+  { href: '/admin/profile', label: 'Profile', icon: UserRound, mobileMenu: true },
   { href: '/admin/staff', label: 'Staff', icon: UsersRound },
-  { href: '/admin/attendance', label: 'Attendance', shortLabel: 'Time', icon: Clock3 },
+  { href: '/admin/attendance', label: 'Attendance', icon: Clock3 },
   { href: '/admin/leaves', label: 'Leave requests', shortLabel: 'Leaves', icon: CalendarCheck2 },
   { href: '/admin/payroll', label: 'Salary sheet', shortLabel: 'Salary', icon: WalletCards },
-  { href: '/admin/admins', label: 'Admins', icon: ShieldCheck },
+  { href: '/admin/admins', label: 'Admins', icon: ShieldCheck, mobileMenu: true },
 ];
 
 const STAFF_NAV: NavItem[] = [
   { href: '/staff', label: 'My day', icon: Timer },
-  { href: '/staff/profile', label: 'Profile', icon: UserRound },
+  { href: '/staff/profile', label: 'Profile', icon: UserRound, mobileMenu: true },
   { href: '/staff/attendance', label: 'Attendance', icon: CalendarDays },
   { href: '/staff/leave', label: 'Leave', icon: CalendarCheck2 },
 ];
@@ -58,7 +64,33 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const nav = role === 'admin' ? ADMIN_NAV : STAFF_NAV;
+  const bottomNav = nav.filter((item) => !item.mobileMenu);
+  const menuNav = nav.filter((item) => item.mobileMenu);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handlePointer(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+    document.addEventListener('mousedown', handlePointer);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handlePointer);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [menuOpen]);
 
   async function logout() {
     if (loggingOut) return;
@@ -72,14 +104,19 @@ export function AppShell({
 
   return (
     <div className="shell">
-      {role === 'admin' ? (
-        <style>{`
-          @media (max-width: 960px) {
-            .bottom-nav-admin .bottom-link { font-size: 9.5px; padding-left: 1px; padding-right: 1px; gap: 2px; }
-            .bottom-nav-admin .bottom-icon { width: 34px; }
-          }
-        `}</style>
-      ) : null}
+      <style>{`
+        .avatar-menu-wrap { position: relative; display: inline-flex; }
+        .avatar-menu-button {
+          display: inline-flex;
+          padding: 0;
+          border: 0;
+          border-radius: 50%;
+          background: transparent;
+          cursor: pointer;
+          line-height: 0;
+        }
+        .avatar-menu .theme-menu-item { text-decoration: none; }
+      `}</style>
       <aside className="sidebar">
         <div className="side-decor side-decor-one" aria-hidden="true" />
         <div className="side-decor side-decor-two" aria-hidden="true" />
@@ -141,7 +178,38 @@ export function AppShell({
           >
             <LogOut size={18} />
           </button>
-          <Avatar name={user.name} seed={user.id ?? user.email} src={user.image} size="sm" />
+          <div className="avatar-menu-wrap" ref={menuRef}>
+            <button
+              type="button"
+              className="avatar-menu-button"
+              onClick={() => setMenuOpen((value) => !value)}
+              aria-label="Account menu"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+            >
+              <Avatar name={user.name} seed={user.id ?? user.email} src={user.image} size="sm" />
+            </button>
+            {menuOpen ? (
+              <div className="theme-menu avatar-menu" role="menu">
+                {menuNav.map((item) => {
+                  const active = isActive(pathname, item.href);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      className={cx('theme-menu-item', active && 'active')}
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <Icon size={16} />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
         </div>
       </header>
 
@@ -150,8 +218,8 @@ export function AppShell({
         <ThemeToggle compact />
       </div>
 
-      <nav className={cx('bottom-nav', role === 'admin' && 'bottom-nav-admin')} aria-label="Main navigation">
-        {nav.map((item) => {
+      <nav className="bottom-nav" aria-label="Main navigation">
+        {bottomNav.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
           return (
