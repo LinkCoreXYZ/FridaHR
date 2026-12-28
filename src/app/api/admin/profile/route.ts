@@ -12,6 +12,7 @@ export const dynamic = 'force-dynamic';
 const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
+const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 
 type AdminProfileRow = {
   email: string;
@@ -28,6 +29,7 @@ type AdminProfileRow = {
   emergency_contact_name: string;
   emergency_contact_number: string;
   nid_number: string;
+  gender: string;
   date_of_birth: string | null;
   password_hash: string | null;
   updated_at: string;
@@ -49,6 +51,7 @@ function mapProfile(row: AdminProfileRow | null, sessionEmail: string, sessionNa
     emergencyContactName: row?.emergency_contact_name || '',
     emergencyContactNumber: row?.emergency_contact_number || '',
     nidNumber: row?.nid_number || '',
+    gender: row?.gender || '',
     dateOfBirth: row?.date_of_birth || '',
   };
 }
@@ -102,7 +105,7 @@ export async function GET() {
     const rows = await query<AdminProfileRow>(
       `SELECT email, name, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              emergency_contact_number, nid_number, gender, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
               password_hash, updated_at
        FROM admin_profiles WHERE email = $1`,
       [email]
@@ -122,7 +125,7 @@ export async function PATCH(request: Request) {
     const rows = await query<AdminProfileRow>(
       `SELECT email, name, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              emergency_contact_number, nid_number, gender, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
               password_hash, updated_at
        FROM admin_profiles WHERE email = $1`,
       [email]
@@ -193,6 +196,10 @@ export async function PATCH(request: Request) {
     const nextDateOfBirth = validateDateOfBirth(body.dateOfBirth);
     if (nextDateOfBirth !== undefined) dateOfBirth = nextDateOfBirth;
 
+    let gender = existing?.gender || '';
+    const nextGender = validateChoice(body.gender, GENDER_OPTIONS);
+    if (nextGender !== undefined) gender = nextGender;
+
     let passwordHash = existing?.password_hash || null;
     if (body.password !== undefined && body.password !== null && body.password !== '') {
       const password = String(body.password);
@@ -204,8 +211,8 @@ export async function PATCH(request: Request) {
     await query(
       `INSERT INTO admin_profiles (email, name, phone, profile_picture, marital_status, education, father_name, mother_name,
         present_address, permanent_address, blood_group, emergency_contact_name, emergency_contact_number,
-        nid_number, date_of_birth, password_hash, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,NOW())
+        nid_number, gender, date_of_birth, password_hash, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,NOW())
        ON CONFLICT (email) DO UPDATE SET
         name = EXCLUDED.name,
         phone = EXCLUDED.phone,
@@ -220,11 +227,12 @@ export async function PATCH(request: Request) {
         emergency_contact_name = EXCLUDED.emergency_contact_name,
         emergency_contact_number = EXCLUDED.emergency_contact_number,
         nid_number = EXCLUDED.nid_number,
+        gender = EXCLUDED.gender,
         date_of_birth = EXCLUDED.date_of_birth,
         password_hash = EXCLUDED.password_hash,
         updated_at = NOW()`,
       [email, name, phone, profilePicture, maritalStatus, education, fatherName, motherName, presentAddress,
-       permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber, dateOfBirth, passwordHash]
+       permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber, gender, dateOfBirth, passwordHash]
     );
 
     if (name !== currentName) {
@@ -240,7 +248,7 @@ export async function PATCH(request: Request) {
     const updated = await query<AdminProfileRow>(
       `SELECT email, name, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              emergency_contact_number, nid_number, gender, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
               password_hash, updated_at
        FROM admin_profiles WHERE email = $1`,
       [email]
