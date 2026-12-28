@@ -27,12 +27,14 @@ type Profile = {
   emergencyContactName: string;
   emergencyContactNumber: string;
   nidNumber: string;
+  gender: string;
   dateOfBirth: string;
 };
 
 const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
+const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 
 type FormState = {
   name: string;
@@ -48,6 +50,7 @@ type FormState = {
   emergencyContactName: string;
   emergencyContactNumber: string;
   nidNumber: string;
+  gender: string;
   dateOfBirth: string;
   password: string;
 };
@@ -66,6 +69,7 @@ const EMPTY_FORM: FormState = {
   emergencyContactName: '',
   emergencyContactNumber: '',
   nidNumber: '',
+  gender: '',
   dateOfBirth: '',
   password: '',
 };
@@ -100,6 +104,7 @@ export function AdminProfileClient() {
         emergencyContactName: next.profile.emergencyContactName,
         emergencyContactNumber: next.profile.emergencyContactNumber,
         nidNumber: next.profile.nidNumber,
+        gender: next.profile.gender,
         dateOfBirth: next.profile.dateOfBirth,
         password: '',
       });
@@ -171,6 +176,7 @@ export function AdminProfileClient() {
           emergencyContactName: form.emergencyContactName,
           emergencyContactNumber: form.emergencyContactNumber,
           nidNumber: form.nidNumber,
+          gender: form.gender,
           dateOfBirth: form.dateOfBirth,
           password: form.password || undefined,
         }),
@@ -260,6 +266,22 @@ export function AdminProfileClient() {
           >
             <option value="">Select</option>
             {EDUCATION_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="field">
+          <label htmlFor="admin-profile-gender">Gender</label>
+          <select
+            id="admin-profile-gender"
+            value={form.gender}
+            onChange={(event) => updateField('gender', event.target.value)}
+          >
+            <option value="">Select</option>
+            {GENDER_OPTIONS.map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>
