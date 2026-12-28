@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
+import { syncAdminAccount } from '@/lib/admin-accounts';
 import { requireAdminApi } from '@/lib/api-auth';
 import { adminEmail, adminName, normalizeEmail, setSessionCookie, type Session } from '@/lib/auth';
 import { query } from '@/lib/db';
@@ -201,11 +202,13 @@ export async function PATCH(request: Request) {
     if (nextGender !== undefined) gender = nextGender;
 
     let passwordHash = existing?.password_hash || null;
+    let passwordChanged = false;
     if (body.password !== undefined && body.password !== null && body.password !== '') {
       const password = String(body.password);
       if (password.length < 8) throw new HttpError('Password must have at least 8 characters.', 400);
       if (password.length > 72) throw new HttpError('Password must be 72 characters or fewer.', 400);
       passwordHash = await bcrypt.hash(password, 10);
+      passwordChanged = true;
     }
 
     await query(
@@ -235,10 +238,16 @@ export async function PATCH(request: Request) {
        permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber, gender, dateOfBirth, passwordHash]
     );
 
+    // Keep admins added inside the app in sync with the profile.
+    await syncAdminAccount(email, {
+      name,
+      passwordHash: passwordChanged ? passwordHash : null,
+    });
+
     if (name !== currentName) {
       const newSession: Session = {
         role: 'admin',
-        id: null,
+        id: session.id,
         email: session.email,
         name,
       };
