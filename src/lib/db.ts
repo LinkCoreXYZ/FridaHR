@@ -15,6 +15,16 @@ CREATE TABLE IF NOT EXISTS employees (
   password_hash TEXT NOT NULL,
   job_title TEXT NOT NULL DEFAULT 'Team member',
   phone TEXT NOT NULL DEFAULT '',
+  profile_picture TEXT NOT NULL DEFAULT '',
+  education TEXT NOT NULL DEFAULT '',
+  father_name TEXT NOT NULL DEFAULT '',
+  mother_name TEXT NOT NULL DEFAULT '',
+  present_address TEXT NOT NULL DEFAULT '',
+  permanent_address TEXT NOT NULL DEFAULT '',
+  blood_group TEXT NOT NULL DEFAULT '',
+  emergency_contact_name TEXT NOT NULL DEFAULT '',
+  emergency_contact_number TEXT NOT NULL DEFAULT '',
+  nid_number TEXT NOT NULL DEFAULT '',
   monthly_salary NUMERIC(12,2) NOT NULL DEFAULT 0,
   joined_at DATE NOT NULL DEFAULT CURRENT_DATE,
   active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -59,6 +69,16 @@ CREATE INDEX IF NOT EXISTS leave_requests_employee_idx ON leave_requests (employ
 CREATE INDEX IF NOT EXISTS leave_requests_status_idx ON leave_requests (status, created_at);
 
 ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS paid BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS profile_picture TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS education TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS father_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS mother_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS present_address TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS permanent_address TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS blood_group TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS emergency_contact_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS emergency_contact_number TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS nid_number TEXT NOT NULL DEFAULT '';
 ALTER TABLE payroll_entries ADD COLUMN IF NOT EXISTS overtime_days INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE payroll_entries ADD COLUMN IF NOT EXISTS overtime_pay NUMERIC(12,2) NOT NULL DEFAULT 0;
 
