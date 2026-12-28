@@ -47,6 +47,7 @@ type Employee = {
   emergencyContactName: string;
   emergencyContactNumber: string;
   nidNumber: string;
+  gender: string;
   dateOfBirth: string;
   monthlySalary: number;
   joinedAt: string;
@@ -76,6 +77,7 @@ type StaffForm = {
   emergencyContactName: string;
   emergencyContactNumber: string;
   nidNumber: string;
+  gender: string;
   dateOfBirth: string;
   monthlySalary: string;
   joinedAt: string;
@@ -98,6 +100,7 @@ const EMPTY_FORM: StaffForm = {
   emergencyContactName: '',
   emergencyContactNumber: '',
   nidNumber: '',
+  gender: '',
   dateOfBirth: '',
   monthlySalary: '',
   joinedAt: '',
@@ -107,6 +110,7 @@ const EMPTY_FORM: StaffForm = {
 const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
+const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 
 export function StaffClient() {
   const [data, setData] = useState<StaffListResponse | null>(null);
@@ -197,6 +201,7 @@ export function StaffClient() {
       emergencyContactName: employee.emergencyContactName,
       emergencyContactNumber: employee.emergencyContactNumber,
       nidNumber: employee.nidNumber,
+      gender: employee.gender,
       dateOfBirth: employee.dateOfBirth,
       monthlySalary: String(employee.monthlySalary),
       joinedAt: employee.joinedAt,
@@ -271,6 +276,7 @@ export function StaffClient() {
           emergencyContactName: form.emergencyContactName,
           emergencyContactNumber: form.emergencyContactNumber,
           nidNumber: form.nidNumber,
+          gender: form.gender,
           dateOfBirth: form.dateOfBirth,
           monthlySalary: Number(form.monthlySalary),
           joinedAt: form.joinedAt,
@@ -301,6 +307,7 @@ export function StaffClient() {
             emergencyContactName: form.emergencyContactName,
             emergencyContactNumber: form.emergencyContactNumber,
             nidNumber: form.nidNumber,
+            gender: form.gender,
             dateOfBirth: form.dateOfBirth,
             monthlySalary: Number(form.monthlySalary),
             joinedAt: form.joinedAt,
@@ -600,6 +607,22 @@ export function StaffClient() {
             >
               <option value="">Select</option>
               {EDUCATION_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="staff-gender">Gender</label>
+            <select
+              id="staff-gender"
+              value={form.gender}
+              onChange={(event) => updateField('gender', event.target.value)}
+            >
+              <option value="">Select</option>
+              {GENDER_OPTIONS.map((option) => (
                 <option key={option} value={option}>
                   {option}
                 </option>
