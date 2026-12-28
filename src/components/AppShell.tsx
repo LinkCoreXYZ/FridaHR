@@ -6,6 +6,7 @@ import {
   Clock3,
   LayoutDashboard,
   LogOut,
+  ShieldCheck,
   Timer,
   UserRound,
   UsersRound,
@@ -28,9 +29,10 @@ const ADMIN_NAV: NavItem[] = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/profile', label: 'Profile', icon: UserRound },
   { href: '/admin/staff', label: 'Staff', icon: UsersRound },
-  { href: '/admin/attendance', label: 'Attendance', icon: Clock3 },
+  { href: '/admin/attendance', label: 'Attendance', shortLabel: 'Time', icon: Clock3 },
   { href: '/admin/leaves', label: 'Leave requests', shortLabel: 'Leaves', icon: CalendarCheck2 },
   { href: '/admin/payroll', label: 'Salary sheet', shortLabel: 'Salary', icon: WalletCards },
+  { href: '/admin/admins', label: 'Admins', icon: ShieldCheck },
 ];
 
 const STAFF_NAV: NavItem[] = [
@@ -70,6 +72,14 @@ export function AppShell({
 
   return (
     <div className="shell">
+      {role === 'admin' ? (
+        <style>{`
+          @media (max-width: 960px) {
+            .bottom-nav-admin .bottom-link { font-size: 9.5px; padding-left: 1px; padding-right: 1px; gap: 2px; }
+            .bottom-nav-admin .bottom-icon { width: 34px; }
+          }
+        `}</style>
+      ) : null}
       <aside className="sidebar">
         <div className="side-decor side-decor-one" aria-hidden="true" />
         <div className="side-decor side-decor-two" aria-hidden="true" />
@@ -140,7 +150,7 @@ export function AppShell({
         <ThemeToggle compact />
       </div>
 
-      <nav className="bottom-nav" aria-label="Main navigation">
+      <nav className={cx('bottom-nav', role === 'admin' && 'bottom-nav-admin')} aria-label="Main navigation">
         {nav.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
