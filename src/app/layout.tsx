@@ -1,6 +1,7 @@
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/outfit';
 import './globals.css';
+import './globals-extra.css';
 import './theme.css';
 
 import type { Metadata, Viewport } from 'next';
