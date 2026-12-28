@@ -133,7 +133,7 @@ export function OverviewClient() {
       <PageHeader
         eyebrow="Admin overview"
         title={`${greeting}, ${firstName}.`}
-        subtitle={`Here is how the Frida familia team is doing on ${formatDateLong(data.today)}.`}
+        subtitle={`Here is how the Frida Familia team is doing on ${formatDateLong(data.today)}.`}
       >
         <button
           type="button"
