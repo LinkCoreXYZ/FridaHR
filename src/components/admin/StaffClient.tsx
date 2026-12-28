@@ -1,19 +1,21 @@
 'use client';
 
 import {
+  Camera,
   CalendarDays,
   Mail,
   Pencil,
   Phone,
   Plus,
   Search,
+  Trash2,
   UserCheck,
   UserPlus,
   UserRound,
   UserX,
   UsersRound,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Modal } from '@/components/Modal';
 import { Toast, type ToastState } from '@/components/Toast';
@@ -34,6 +36,16 @@ type Employee = {
   email: string;
   jobTitle: string;
   phone: string;
+  profilePicture: string;
+  education: string;
+  fatherName: string;
+  motherName: string;
+  presentAddress: string;
+  permanentAddress: string;
+  bloodGroup: string;
+  emergencyContactName: string;
+  emergencyContactNumber: string;
+  nidNumber: string;
   monthlySalary: number;
   joinedAt: string;
   active: boolean;
@@ -51,6 +63,16 @@ type StaffForm = {
   email: string;
   jobTitle: string;
   phone: string;
+  profilePicture: string;
+  education: string;
+  fatherName: string;
+  motherName: string;
+  presentAddress: string;
+  permanentAddress: string;
+  bloodGroup: string;
+  emergencyContactName: string;
+  emergencyContactNumber: string;
+  nidNumber: string;
   monthlySalary: string;
   joinedAt: string;
   password: string;
@@ -61,10 +83,23 @@ const EMPTY_FORM: StaffForm = {
   email: '',
   jobTitle: '',
   phone: '',
+  profilePicture: '',
+  education: '',
+  fatherName: '',
+  motherName: '',
+  presentAddress: '',
+  permanentAddress: '',
+  bloodGroup: '',
+  emergencyContactName: '',
+  emergencyContactNumber: '',
+  nidNumber: '',
   monthlySalary: '',
   joinedAt: '',
   password: '',
 };
+
+const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
+const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 export function StaffClient() {
   const [data, setData] = useState<StaffListResponse | null>(null);
@@ -78,6 +113,28 @@ export function StaffClient() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  function onPictureChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setFormError('Choose an image file.');
+      return;
+    }
+    if (file.size > 1_500_000) {
+      setFormError('Profile picture must be smaller than 1.5 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        updateField('profilePicture', reader.result);
+        setFormError('');
+      }
+    };
+    reader.readAsDataURL(file);
+  }
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -122,6 +179,16 @@ export function StaffClient() {
       email: employee.email,
       jobTitle: employee.jobTitle,
       phone: employee.phone,
+      profilePicture: employee.profilePicture,
+      education: employee.education,
+      fatherName: employee.fatherName,
+      motherName: employee.motherName,
+      presentAddress: employee.presentAddress,
+      permanentAddress: employee.permanentAddress,
+      bloodGroup: employee.bloodGroup,
+      emergencyContactName: employee.emergencyContactName,
+      emergencyContactNumber: employee.emergencyContactNumber,
+      nidNumber: employee.nidNumber,
       monthlySalary: String(employee.monthlySalary),
       joinedAt: employee.joinedAt,
       password: '',
@@ -184,6 +251,16 @@ export function StaffClient() {
           name: form.name,
           jobTitle: form.jobTitle,
           phone: form.phone,
+          profilePicture: form.profilePicture,
+          education: form.education,
+          fatherName: form.fatherName,
+          motherName: form.motherName,
+          presentAddress: form.presentAddress,
+          permanentAddress: form.permanentAddress,
+          bloodGroup: form.bloodGroup,
+          emergencyContactName: form.emergencyContactName,
+          emergencyContactNumber: form.emergencyContactNumber,
+          nidNumber: form.nidNumber,
           monthlySalary: Number(form.monthlySalary),
           joinedAt: form.joinedAt,
         };
@@ -202,6 +279,16 @@ export function StaffClient() {
             password: form.password,
             jobTitle: form.jobTitle,
             phone: form.phone,
+            profilePicture: form.profilePicture,
+            education: form.education,
+            fatherName: form.fatherName,
+            motherName: form.motherName,
+            presentAddress: form.presentAddress,
+            permanentAddress: form.permanentAddress,
+            bloodGroup: form.bloodGroup,
+            emergencyContactName: form.emergencyContactName,
+            emergencyContactNumber: form.emergencyContactNumber,
+            nidNumber: form.nidNumber,
             monthlySalary: Number(form.monthlySalary),
             joinedAt: form.joinedAt,
           }),
@@ -214,6 +301,23 @@ export function StaffClient() {
     } catch (err) {
       setFormError(errorMessage(err));
       setSaving(false);
+    }
+  }
+
+  async function deleteEmployee(employee: Employee) {
+    if (busyId !== null) return;
+    if (!window.confirm(`Delete ${employee.name} permanently? This cannot be undone.`)) return;
+    setBusyId(employee.id);
+    try {
+      const result = await apiFetch<{ message: string }>(`/api/admin/staff/${employee.id}`, {
+        method: 'DELETE',
+      });
+      setToast({ type: 'success', message: result.message });
+      await load(true);
+    } catch (err) {
+      setToast({ type: 'error', message: errorMessage(err) });
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -335,7 +439,7 @@ export function StaffClient() {
                   key={employee.id}
                 >
                   <div className="staff-card-head">
-                    <Avatar name={employee.name} seed={employee.id} size="lg" />
+                    <Avatar name={employee.name} seed={employee.id} src={employee.profilePicture} size="lg" />
                     <div className="staff-card-title">
                       <h2>{employee.name}</h2>
                       <p>{employee.jobTitle}</p>
@@ -378,6 +482,14 @@ export function StaffClient() {
                       {employee.active ? <UserX size={15} /> : <UserCheck size={15} />}
                       {busyId === employee.id ? 'Saving…' : employee.active ? 'Pause account' : 'Restore account'}
                     </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger-soft btn-sm"
+                      onClick={() => void deleteEmployee(employee)}
+                      disabled={busyId === employee.id}
+                    >
+                      <Trash2 size={15} /> Delete
+                    </button>
                   </div>
                 </article>
               ))}
@@ -398,6 +510,17 @@ export function StaffClient() {
       >
         <form className="form-stack" onSubmit={onSubmit} noValidate>
           {formError ? <div className="form-alert" role="alert">{formError}</div> : null}
+
+          <div className="profile-photo-row">
+            <Avatar name={form.name || 'Staff'} src={form.profilePicture || null} size="lg" />
+            <div>
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => fileInputRef.current?.click()}>
+                <Camera size={15} /> Change photo
+              </button>
+              <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={onPictureChange} />
+              <p className="field-hint">PNG or JPG, up to 1.5 MB.</p>
+            </div>
+          </div>
 
           <div className="field">
             <label htmlFor="staff-name">Full name</label>
@@ -453,6 +576,111 @@ export function StaffClient() {
                 autoComplete="off"
               />
             </div>
+          </div>
+
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="staff-education">Highest level of education</label>
+              <select
+                id="staff-education"
+                value={form.education}
+                onChange={(event) => updateField('education', event.target.value)}
+              >
+                <option value="">Select</option>
+                {EDUCATION_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="staff-blood">Blood group</label>
+              <select
+                id="staff-blood"
+                value={form.bloodGroup}
+                onChange={(event) => updateField('bloodGroup', event.target.value)}
+              >
+                <option value="">Select</option>
+                {BLOOD_GROUP_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="staff-father">Father’s name</label>
+              <input
+                id="staff-father"
+                type="text"
+                value={form.fatherName}
+                onChange={(event) => updateField('fatherName', event.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="staff-mother">Mother’s name</label>
+              <input
+                id="staff-mother"
+                type="text"
+                value={form.motherName}
+                onChange={(event) => updateField('motherName', event.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="staff-present">Present address</label>
+            <textarea
+              id="staff-present"
+              rows={2}
+              value={form.presentAddress}
+              onChange={(event) => updateField('presentAddress', event.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="staff-permanent">Permanent address</label>
+            <textarea
+              id="staff-permanent"
+              rows={2}
+              value={form.permanentAddress}
+              onChange={(event) => updateField('permanentAddress', event.target.value)}
+            />
+          </div>
+
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="staff-emergency-name">Emergency contact name</label>
+              <input
+                id="staff-emergency-name"
+                type="text"
+                value={form.emergencyContactName}
+                onChange={(event) => updateField('emergencyContactName', event.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="staff-emergency-number">Emergency contact number</label>
+              <input
+                id="staff-emergency-number"
+                type="tel"
+                value={form.emergencyContactNumber}
+                onChange={(event) => updateField('emergencyContactNumber', event.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="staff-nid">NID card number</label>
+            <input
+              id="staff-nid"
+              type="text"
+              value={form.nidNumber}
+              onChange={(event) => updateField('nidNumber', event.target.value)}
+            />
           </div>
 
           <div className="form-grid">
