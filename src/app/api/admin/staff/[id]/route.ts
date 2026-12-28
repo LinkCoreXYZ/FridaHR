@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/api-auth';
 import { query } from '@/lib/db';
-import { todayInTz } from '@/lib/dates';
+import { isValidDateStr, todayInTz } from '@/lib/dates';
 import { handleError, HttpError, parseId, readJson } from '@/lib/http';
 
 export const runtime = 'nodejs';
@@ -24,6 +24,7 @@ type StaffPatchBody = {
   emergencyContactName?: unknown;
   emergencyContactNumber?: unknown;
   nidNumber?: unknown;
+  dateOfBirth?: unknown;
   monthlySalary?: unknown;
   joinedAt?: unknown;
   active?: unknown;
@@ -46,6 +47,7 @@ type EmployeeDbRow = {
   emergency_contact_name: string;
   emergency_contact_number: string;
   nid_number: string;
+  date_of_birth: string | null;
   monthly_salary: number;
   joined_at: string;
   active: boolean;
@@ -70,6 +72,7 @@ function mapEmployee(row: EmployeeDbRow) {
     emergencyContactName: row.emergency_contact_name,
     emergencyContactNumber: row.emergency_contact_number,
     nidNumber: row.nid_number,
+    dateOfBirth: row.date_of_birth || '',
     monthlySalary: Number(row.monthly_salary),
     joinedAt: row.joined_at,
     active: row.active,
@@ -77,9 +80,22 @@ function mapEmployee(row: EmployeeDbRow) {
   };
 }
 
-const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
+const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
+
+function validateDateOfBirth(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new HttpError('Choose a valid date of birth.', 400);
+  }
+  if (!isValidDateStr(value)) throw new HttpError('Choose a valid date of birth.', 400);
+  const today = todayInTz();
+  if (value > today) throw new HttpError('Date of birth cannot be in the future.', 400);
+  if (value < '1900-01-01') throw new HttpError('Choose a date of birth from 1900 or later.', 400);
+  return value;
+}
 
 function validateProfilePicture(value: unknown): string | undefined {
   if (value === undefined) return undefined;
@@ -121,7 +137,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const existingRows = await query<EmployeeDbRow>(
       `SELECT id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
+              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              monthly_salary::float8 AS monthly_salary,
               to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at
        FROM employees WHERE id = $1`,
       [id]
@@ -195,6 +212,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const nextNidNumber = validateText(body.nidNumber, 'the NID number', 40);
     if (nextNidNumber !== undefined) nidNumber = nextNidNumber;
 
+    let dateOfBirth = existing.date_of_birth;
+    const nextDateOfBirth = validateDateOfBirth(body.dateOfBirth);
+    if (nextDateOfBirth !== undefined) dateOfBirth = nextDateOfBirth;
+
     let monthlySalary = Number(existing.monthly_salary);
     if (body.monthlySalary !== undefined) {
       const next = Number(body.monthlySalary);
@@ -234,16 +255,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
        SET name = $2, job_title = $3, phone = $4, profile_picture = $5, marital_status = $6, education = $7,
            father_name = $8, mother_name = $9, present_address = $10, permanent_address = $11,
            blood_group = $12, emergency_contact_name = $13, emergency_contact_number = $14,
-           nid_number = $15, monthly_salary = $16, joined_at = $17::date,
-           active = $18, password_hash = COALESCE($19, password_hash), updated_at = NOW()
+           nid_number = $15, date_of_birth = $16::date, monthly_salary = $17, joined_at = $18::date,
+           active = $19, password_hash = COALESCE($20, password_hash), updated_at = NOW()
        WHERE id = $1
        RETURNING id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
                  present_address, permanent_address, blood_group, emergency_contact_name,
-                 emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
+                 emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+                 monthly_salary::float8 AS monthly_salary,
                  to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at`,
       [id, name, jobTitle, phone, profilePicture, maritalStatus, education, fatherName, motherName, presentAddress,
        permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber,
-       monthlySalary, joinedAt, active, passwordHash]
+       dateOfBirth, monthlySalary, joinedAt, active, passwordHash]
     );
 
     return NextResponse.json({
