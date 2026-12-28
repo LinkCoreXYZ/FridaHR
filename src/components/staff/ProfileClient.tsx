@@ -19,6 +19,7 @@ type Profile = {
   jobTitle: string;
   phone: string;
   profilePicture: string;
+  maritalStatus: string;
   education: string;
   fatherName: string;
   motherName: string;
@@ -35,11 +36,13 @@ type Profile = {
 
 const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
 
 type FormState = {
   name: string;
   phone: string;
   profilePicture: string;
+  maritalStatus: string;
   education: string;
   fatherName: string;
   motherName: string;
@@ -56,6 +59,7 @@ const EMPTY_FORM: FormState = {
   name: '',
   phone: '',
   profilePicture: '',
+  maritalStatus: '',
   education: '',
   fatherName: '',
   motherName: '',
@@ -88,6 +92,7 @@ export function ProfileClient() {
         name: next.profile.name,
         phone: next.profile.phone,
         profilePicture: next.profile.profilePicture,
+        maritalStatus: next.profile.maritalStatus,
         education: next.profile.education,
         fatherName: next.profile.fatherName,
         motherName: next.profile.motherName,
@@ -157,6 +162,7 @@ export function ProfileClient() {
           name: form.name,
           phone: form.phone,
           profilePicture: form.profilePicture,
+          maritalStatus: form.maritalStatus,
           education: form.education,
           fatherName: form.fatherName,
           motherName: form.motherName,
@@ -276,6 +282,22 @@ export function ProfileClient() {
               ))}
             </select>
           </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="profile-marital">Marital status</label>
+          <select
+            id="profile-marital"
+            value={form.maritalStatus}
+            onChange={(event) => updateField('maritalStatus', event.target.value)}
+          >
+            <option value="">Select</option>
+            {MARITAL_STATUS_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="form-grid">

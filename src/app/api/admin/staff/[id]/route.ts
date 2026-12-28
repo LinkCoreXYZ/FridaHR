@@ -14,6 +14,7 @@ type StaffPatchBody = {
   jobTitle?: unknown;
   phone?: unknown;
   profilePicture?: unknown;
+  maritalStatus?: unknown;
   education?: unknown;
   fatherName?: unknown;
   motherName?: unknown;
@@ -35,6 +36,7 @@ type EmployeeDbRow = {
   job_title: string;
   phone: string;
   profile_picture: string;
+  marital_status: string;
   education: string;
   father_name: string;
   mother_name: string;
@@ -58,6 +60,7 @@ function mapEmployee(row: EmployeeDbRow) {
     jobTitle: row.job_title,
     phone: row.phone,
     profilePicture: row.profile_picture,
+    maritalStatus: row.marital_status,
     education: row.education,
     fatherName: row.father_name,
     motherName: row.mother_name,
@@ -76,6 +79,7 @@ function mapEmployee(row: EmployeeDbRow) {
 
 const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
 
 function validateProfilePicture(value: unknown): string | undefined {
   if (value === undefined) return undefined;
@@ -115,7 +119,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const today = todayInTz();
 
     const existingRows = await query<EmployeeDbRow>(
-      `SELECT id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+      `SELECT id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
               emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
               to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at
@@ -150,6 +154,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     let profilePicture = existing.profile_picture;
     const nextProfilePicture = validateProfilePicture(body.profilePicture);
     if (nextProfilePicture !== undefined) profilePicture = nextProfilePicture;
+
+    let maritalStatus = existing.marital_status;
+    const nextMaritalStatus = validateChoice(body.maritalStatus, MARITAL_STATUS_OPTIONS);
+    if (nextMaritalStatus !== undefined) maritalStatus = nextMaritalStatus;
 
     let education = existing.education;
     const nextEducation = validateChoice(body.education, EDUCATION_OPTIONS);
@@ -223,17 +231,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
     const updated = await query<EmployeeDbRow>(
       `UPDATE employees
-       SET name = $2, job_title = $3, phone = $4, profile_picture = $5, education = $6,
-           father_name = $7, mother_name = $8, present_address = $9, permanent_address = $10,
-           blood_group = $11, emergency_contact_name = $12, emergency_contact_number = $13,
-           nid_number = $14, monthly_salary = $15, joined_at = $16::date,
-           active = $17, password_hash = COALESCE($18, password_hash), updated_at = NOW()
+       SET name = $2, job_title = $3, phone = $4, profile_picture = $5, marital_status = $6, education = $7,
+           father_name = $8, mother_name = $9, present_address = $10, permanent_address = $11,
+           blood_group = $12, emergency_contact_name = $13, emergency_contact_number = $14,
+           nid_number = $15, monthly_salary = $16, joined_at = $17::date,
+           active = $18, password_hash = COALESCE($19, password_hash), updated_at = NOW()
        WHERE id = $1
-       RETURNING id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+       RETURNING id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
                  present_address, permanent_address, blood_group, emergency_contact_name,
                  emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
                  to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at`,
-      [id, name, jobTitle, phone, profilePicture, education, fatherName, motherName, presentAddress,
+      [id, name, jobTitle, phone, profilePicture, maritalStatus, education, fatherName, motherName, presentAddress,
        permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber,
        monthlySalary, joinedAt, active, passwordHash]
     );

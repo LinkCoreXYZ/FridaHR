@@ -26,6 +26,7 @@ type NavItem = { href: string; label: string; shortLabel?: string; icon: LucideI
 
 const ADMIN_NAV: NavItem[] = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+  { href: '/admin/profile', label: 'Profile', icon: UserRound },
   { href: '/admin/staff', label: 'Staff', icon: UsersRound },
   { href: '/admin/attendance', label: 'Attendance', icon: Clock3 },
   { href: '/admin/leaves', label: 'Leave requests', shortLabel: 'Leaves', icon: CalendarCheck2 },

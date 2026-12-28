@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 
 const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
 
 type ProfileDbRow = {
   id: number;
@@ -19,6 +20,7 @@ type ProfileDbRow = {
   job_title: string;
   phone: string;
   profile_picture: string;
+  marital_status: string;
   education: string;
   father_name: string;
   mother_name: string;
@@ -41,6 +43,7 @@ function mapProfile(row: ProfileDbRow) {
     jobTitle: row.job_title,
     phone: row.phone,
     profilePicture: row.profile_picture,
+    maritalStatus: row.marital_status,
     education: row.education,
     fatherName: row.father_name,
     motherName: row.mother_name,
@@ -89,7 +92,7 @@ export async function GET() {
   try {
     const { session } = await requireActiveStaffApi();
     const rows = await query<ProfileDbRow>(
-      `SELECT id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+      `SELECT id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
               emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
               to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active
@@ -109,7 +112,7 @@ export async function PATCH(request: Request) {
     const body = await readJson<Record<string, unknown>>(request);
 
     const rows = await query<ProfileDbRow>(
-      `SELECT id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+      `SELECT id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
               emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
               to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active
@@ -137,6 +140,10 @@ export async function PATCH(request: Request) {
     let profilePicture = existing.profile_picture;
     const nextProfilePicture = validateProfilePicture(body.profilePicture);
     if (nextProfilePicture !== undefined) profilePicture = nextProfilePicture;
+
+    let maritalStatus = existing.marital_status;
+    const nextMaritalStatus = validateChoice(body.maritalStatus, MARITAL_STATUS_OPTIONS);
+    if (nextMaritalStatus !== undefined) maritalStatus = nextMaritalStatus;
 
     let education = existing.education;
     const nextEducation = validateChoice(body.education, EDUCATION_OPTIONS);
@@ -184,16 +191,16 @@ export async function PATCH(request: Request) {
 
     const updated = await query<ProfileDbRow>(
       `UPDATE employees
-       SET name = $2, phone = $3, profile_picture = $4, education = $5, father_name = $6,
-           mother_name = $7, present_address = $8, permanent_address = $9, blood_group = $10,
-           emergency_contact_name = $11, emergency_contact_number = $12, nid_number = $13,
-           password_hash = COALESCE($14, password_hash), updated_at = NOW()
+       SET name = $2, phone = $3, profile_picture = $4, marital_status = $5, education = $6, father_name = $7,
+           mother_name = $8, present_address = $9, permanent_address = $10, blood_group = $11,
+           emergency_contact_name = $12, emergency_contact_number = $13, nid_number = $14,
+           password_hash = COALESCE($15, password_hash), updated_at = NOW()
        WHERE id = $1
-       RETURNING id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+       RETURNING id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
                  present_address, permanent_address, blood_group, emergency_contact_name,
                  emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
                  to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active`,
-      [session.id, name, phone, profilePicture, education, fatherName, motherName, presentAddress,
+      [session.id, name, phone, profilePicture, maritalStatus, education, fatherName, motherName, presentAddress,
        permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber, passwordHash]
     );
 

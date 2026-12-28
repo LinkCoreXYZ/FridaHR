@@ -4,6 +4,7 @@ import {
   adminEmail,
   adminName,
   checkAdminCredentials,
+  normalizeEmail,
   normalizeLogin,
   setSessionCookie,
 } from '@/lib/auth';
@@ -31,15 +32,31 @@ export async function POST(request: Request) {
       throw new HttpError('Email or password is not correct.', 401);
     }
 
-    const adminConfigured = Boolean(adminEmail() && process.env.ADMIN_PASSWORD);
-    if (adminConfigured && checkAdminCredentials(login, password)) {
-      await setSessionCookie({
-        role: 'admin',
-        id: null,
-        email: login,
-        name: adminName(),
-      });
-      return NextResponse.json({ ok: true, role: 'admin', redirect: '/admin' });
+    const configuredAdminEmail = adminEmail();
+    const adminConfigured = Boolean(configuredAdminEmail && process.env.ADMIN_PASSWORD);
+    const isAdminLogin = adminConfigured && normalizeEmail(login) === configuredAdminEmail;
+
+    if (isAdminLogin) {
+      const profileRows = await query<{ name: string; password_hash: string | null }>(
+        'SELECT name, password_hash FROM admin_profiles WHERE email = $1',
+        [configuredAdminEmail]
+      );
+      const profile = profileRows[0];
+      let passwordMatches = false;
+      if (profile?.password_hash) {
+        passwordMatches = await bcrypt.compare(password, profile.password_hash);
+      } else {
+        passwordMatches = checkAdminCredentials(login, password);
+      }
+      if (passwordMatches) {
+        await setSessionCookie({
+          role: 'admin',
+          id: null,
+          email: configuredAdminEmail,
+          name: profile?.name || adminName(),
+        });
+        return NextResponse.json({ ok: true, role: 'admin', redirect: '/admin' });
+      }
     }
 
     // If the admin settings are missing, give a clear setup hint instead of a silent failure.

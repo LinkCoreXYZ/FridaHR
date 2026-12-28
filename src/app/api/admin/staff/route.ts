@@ -16,6 +16,7 @@ type StaffBody = {
   jobTitle?: unknown;
   phone?: unknown;
   profilePicture?: unknown;
+  maritalStatus?: unknown;
   education?: unknown;
   fatherName?: unknown;
   motherName?: unknown;
@@ -36,6 +37,7 @@ type EmployeeDbRow = {
   job_title: string;
   phone: string;
   profile_picture: string;
+  marital_status: string;
   education: string;
   father_name: string;
   mother_name: string;
@@ -54,7 +56,7 @@ type EmployeeDbRow = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const EMPLOYEE_SELECT = `
-  SELECT id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+  SELECT id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
          present_address, permanent_address, blood_group, emergency_contact_name,
          emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
          to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at
@@ -69,6 +71,7 @@ function mapEmployee(row: EmployeeDbRow) {
     jobTitle: row.job_title,
     phone: row.phone,
     profilePicture: row.profile_picture,
+    maritalStatus: row.marital_status,
     education: row.education,
     fatherName: row.father_name,
     motherName: row.mother_name,
@@ -122,6 +125,7 @@ function validateJoinedAt(value: unknown, today: string): string {
 
 const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
 
 function validateProfilePicture(value: unknown): string {
   if (value === undefined || value === null || value === '') return '';
@@ -212,6 +216,7 @@ export async function POST(request: Request) {
     const jobTitle = validateJobTitle(body.jobTitle);
     const phone = validatePhone(body.phone);
     const profilePicture = validateProfilePicture(body.profilePicture);
+    const maritalStatus = validateChoice(body.maritalStatus, MARITAL_STATUS_OPTIONS);
     const education = validateChoice(body.education, EDUCATION_OPTIONS);
     const fatherName = validateText(body.fatherName, 'the father’s name', 80);
     const motherName = validateText(body.motherName, 'the mother’s name', 80);
@@ -228,15 +233,15 @@ export async function POST(request: Request) {
 
     try {
       const inserted = await query<EmployeeDbRow>(
-        `INSERT INTO employees (name, email, password_hash, job_title, phone, profile_picture, education,
+        `INSERT INTO employees (name, email, password_hash, job_title, phone, profile_picture, marital_status, education,
                                 father_name, mother_name, present_address, permanent_address, blood_group,
                                 emergency_contact_name, emergency_contact_number, nid_number, monthly_salary, joined_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::date)
-         RETURNING id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18::date)
+         RETURNING id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
                    present_address, permanent_address, blood_group, emergency_contact_name,
                    emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
                    to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at`,
-        [name, email, passwordHash, jobTitle, phone, profilePicture, education, fatherName, motherName,
+        [name, email, passwordHash, jobTitle, phone, profilePicture, maritalStatus, education, fatherName, motherName,
          presentAddress, permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber,
          nidNumber, monthlySalary, joinedAt]
       );

@@ -37,6 +37,7 @@ type Employee = {
   jobTitle: string;
   phone: string;
   profilePicture: string;
+  maritalStatus: string;
   education: string;
   fatherName: string;
   motherName: string;
@@ -64,6 +65,7 @@ type StaffForm = {
   jobTitle: string;
   phone: string;
   profilePicture: string;
+  maritalStatus: string;
   education: string;
   fatherName: string;
   motherName: string;
@@ -84,6 +86,7 @@ const EMPTY_FORM: StaffForm = {
   jobTitle: '',
   phone: '',
   profilePicture: '',
+  maritalStatus: '',
   education: '',
   fatherName: '',
   motherName: '',
@@ -100,6 +103,7 @@ const EMPTY_FORM: StaffForm = {
 
 const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
 
 export function StaffClient() {
   const [data, setData] = useState<StaffListResponse | null>(null);
@@ -180,6 +184,7 @@ export function StaffClient() {
       jobTitle: employee.jobTitle,
       phone: employee.phone,
       profilePicture: employee.profilePicture,
+      maritalStatus: employee.maritalStatus,
       education: employee.education,
       fatherName: employee.fatherName,
       motherName: employee.motherName,
@@ -252,6 +257,7 @@ export function StaffClient() {
           jobTitle: form.jobTitle,
           phone: form.phone,
           profilePicture: form.profilePicture,
+          maritalStatus: form.maritalStatus,
           education: form.education,
           fatherName: form.fatherName,
           motherName: form.motherName,
@@ -280,6 +286,7 @@ export function StaffClient() {
             jobTitle: form.jobTitle,
             phone: form.phone,
             profilePicture: form.profilePicture,
+            maritalStatus: form.maritalStatus,
             education: form.education,
             fatherName: form.fatherName,
             motherName: form.motherName,
@@ -609,6 +616,22 @@ export function StaffClient() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="staff-marital">Marital status</label>
+            <select
+              id="staff-marital"
+              value={form.maritalStatus}
+              onChange={(event) => updateField('maritalStatus', event.target.value)}
+            >
+              <option value="">Select</option>
+              {MARITAL_STATUS_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="form-grid">

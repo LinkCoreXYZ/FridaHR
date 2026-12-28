@@ -8,6 +8,25 @@ type DbGlobal = typeof globalThis & {
 const dbGlobal = globalThis as DbGlobal;
 
 const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS admin_profiles (
+  email TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  profile_picture TEXT NOT NULL DEFAULT '',
+  marital_status TEXT NOT NULL DEFAULT '',
+  education TEXT NOT NULL DEFAULT '',
+  father_name TEXT NOT NULL DEFAULT '',
+  mother_name TEXT NOT NULL DEFAULT '',
+  present_address TEXT NOT NULL DEFAULT '',
+  permanent_address TEXT NOT NULL DEFAULT '',
+  blood_group TEXT NOT NULL DEFAULT '',
+  emergency_contact_name TEXT NOT NULL DEFAULT '',
+  emergency_contact_number TEXT NOT NULL DEFAULT '',
+  nid_number TEXT NOT NULL DEFAULT '',
+  password_hash TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS employees (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
@@ -16,6 +35,7 @@ CREATE TABLE IF NOT EXISTS employees (
   job_title TEXT NOT NULL DEFAULT 'Team member',
   phone TEXT NOT NULL DEFAULT '',
   profile_picture TEXT NOT NULL DEFAULT '',
+  marital_status TEXT NOT NULL DEFAULT '',
   education TEXT NOT NULL DEFAULT '',
   father_name TEXT NOT NULL DEFAULT '',
   mother_name TEXT NOT NULL DEFAULT '',
@@ -70,6 +90,8 @@ CREATE INDEX IF NOT EXISTS leave_requests_status_idx ON leave_requests (status, 
 
 ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS paid BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS profile_picture TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS marital_status TEXT NOT NULL DEFAULT '';
+ALTER TABLE admin_profiles ADD COLUMN IF NOT EXISTS marital_status TEXT NOT NULL DEFAULT '';
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS education TEXT NOT NULL DEFAULT '';
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS father_name TEXT NOT NULL DEFAULT '';
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS mother_name TEXT NOT NULL DEFAULT '';
