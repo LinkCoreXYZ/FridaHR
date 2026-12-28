@@ -26,6 +26,7 @@ type StaffBody = {
   emergencyContactName?: unknown;
   emergencyContactNumber?: unknown;
   nidNumber?: unknown;
+  gender?: unknown;
   dateOfBirth?: unknown;
   monthlySalary?: unknown;
   joinedAt?: unknown;
@@ -48,6 +49,7 @@ type EmployeeDbRow = {
   emergency_contact_name: string;
   emergency_contact_number: string;
   nid_number: string;
+  gender: string;
   date_of_birth: string | null;
   monthly_salary: number;
   joined_at: string;
@@ -60,7 +62,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMPLOYEE_SELECT = `
   SELECT id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
          present_address, permanent_address, blood_group, emergency_contact_name,
-         emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+         emergency_contact_number, nid_number, gender, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
          monthly_salary::float8 AS monthly_salary,
          to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at
   FROM employees
@@ -84,6 +86,7 @@ function mapEmployee(row: EmployeeDbRow) {
     emergencyContactName: row.emergency_contact_name,
     emergencyContactNumber: row.emergency_contact_number,
     nidNumber: row.nid_number,
+    gender: row.gender,
     dateOfBirth: row.date_of_birth || '',
     monthlySalary: Number(row.monthly_salary),
     joinedAt: row.joined_at,
@@ -130,6 +133,7 @@ function validateJoinedAt(value: unknown, today: string): string {
 const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
+const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 
 function validateProfilePicture(value: unknown): string {
   if (value === undefined || value === null || value === '') return '';
@@ -242,6 +246,7 @@ export async function POST(request: Request) {
     const emergencyContactName = validateText(body.emergencyContactName, 'the emergency contact name', 80);
     const emergencyContactNumber = validateText(body.emergencyContactNumber, 'the emergency contact number', 40);
     const nidNumber = validateText(body.nidNumber, 'the NID number', 40);
+    const gender = validateChoice(body.gender, GENDER_OPTIONS);
     const dateOfBirth = validateDateOfBirth(body.dateOfBirth);
     const monthlySalary = validateSalary(body.monthlySalary);
     const joinedAt = validateJoinedAt(body.joinedAt, today);
@@ -252,16 +257,16 @@ export async function POST(request: Request) {
       const inserted = await query<EmployeeDbRow>(
         `INSERT INTO employees (name, email, password_hash, job_title, phone, profile_picture, marital_status, education,
                                 father_name, mother_name, present_address, permanent_address, blood_group,
-                                emergency_contact_name, emergency_contact_number, nid_number, date_of_birth, monthly_salary, joined_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18::date, $19::date)
+                                emergency_contact_name, emergency_contact_number, nid_number, gender, date_of_birth, monthly_salary, joined_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18::date, $19, $20::date)
          RETURNING id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
                    present_address, permanent_address, blood_group, emergency_contact_name,
-                   emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+                   emergency_contact_number, nid_number, gender, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
                    monthly_salary::float8 AS monthly_salary,
                    to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at`,
                  [name, email, passwordHash, jobTitle, phone, profilePicture, maritalStatus, education, fatherName, motherName,
          presentAddress, permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber,
-         nidNumber, dateOfBirth || null, monthlySalary, joinedAt]
+         nidNumber, gender, dateOfBirth || null, monthlySalary, joinedAt]
       );
       return NextResponse.json(
         { ok: true, employee: mapEmployee(inserted[0]), message: `${name} was added to the team.` },

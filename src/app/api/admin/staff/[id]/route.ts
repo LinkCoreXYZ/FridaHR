@@ -24,6 +24,7 @@ type StaffPatchBody = {
   emergencyContactName?: unknown;
   emergencyContactNumber?: unknown;
   nidNumber?: unknown;
+  gender?: unknown;
   dateOfBirth?: unknown;
   monthlySalary?: unknown;
   joinedAt?: unknown;
@@ -47,6 +48,7 @@ type EmployeeDbRow = {
   emergency_contact_name: string;
   emergency_contact_number: string;
   nid_number: string;
+  gender: string;
   date_of_birth: string | null;
   monthly_salary: number;
   joined_at: string;
@@ -72,6 +74,7 @@ function mapEmployee(row: EmployeeDbRow) {
     emergencyContactName: row.emergency_contact_name,
     emergencyContactNumber: row.emergency_contact_number,
     nidNumber: row.nid_number,
+    gender: row.gender,
     dateOfBirth: row.date_of_birth || '',
     monthlySalary: Number(row.monthly_salary),
     joinedAt: row.joined_at,
@@ -83,6 +86,7 @@ function mapEmployee(row: EmployeeDbRow) {
 const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
+const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 
 function validateDateOfBirth(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
@@ -137,7 +141,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const existingRows = await query<EmployeeDbRow>(
       `SELECT id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              emergency_contact_number, nid_number, gender, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
               monthly_salary::float8 AS monthly_salary,
               to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at
        FROM employees WHERE id = $1`,
@@ -216,6 +220,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const nextDateOfBirth = validateDateOfBirth(body.dateOfBirth);
     if (nextDateOfBirth !== undefined) dateOfBirth = nextDateOfBirth;
 
+    let gender = existing.gender;
+    const nextGender = validateChoice(body.gender, GENDER_OPTIONS);
+    if (nextGender !== undefined) gender = nextGender;
+
     let monthlySalary = Number(existing.monthly_salary);
     if (body.monthlySalary !== undefined) {
       const next = Number(body.monthlySalary);
@@ -255,17 +263,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
        SET name = $2, job_title = $3, phone = $4, profile_picture = $5, marital_status = $6, education = $7,
            father_name = $8, mother_name = $9, present_address = $10, permanent_address = $11,
            blood_group = $12, emergency_contact_name = $13, emergency_contact_number = $14,
-           nid_number = $15, date_of_birth = $16::date, monthly_salary = $17, joined_at = $18::date,
-           active = $19, password_hash = COALESCE($20, password_hash), updated_at = NOW()
+           nid_number = $15, gender = $16, date_of_birth = $17::date, monthly_salary = $18, joined_at = $19::date,
+           active = $20, password_hash = COALESCE($21, password_hash), updated_at = NOW()
        WHERE id = $1
        RETURNING id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
                  present_address, permanent_address, blood_group, emergency_contact_name,
-                 emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+                 emergency_contact_number, nid_number, gender, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
                  monthly_salary::float8 AS monthly_salary,
                  to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at`,
       [id, name, jobTitle, phone, profilePicture, maritalStatus, education, fatherName, motherName, presentAddress,
        permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber,
-       dateOfBirth, monthlySalary, joinedAt, active, passwordHash]
+       gender, dateOfBirth, monthlySalary, joinedAt, active, passwordHash]
     );
 
     return NextResponse.json({
