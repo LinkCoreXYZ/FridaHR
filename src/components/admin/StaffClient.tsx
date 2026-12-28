@@ -47,6 +47,7 @@ type Employee = {
   emergencyContactName: string;
   emergencyContactNumber: string;
   nidNumber: string;
+  dateOfBirth: string;
   monthlySalary: number;
   joinedAt: string;
   active: boolean;
@@ -75,6 +76,7 @@ type StaffForm = {
   emergencyContactName: string;
   emergencyContactNumber: string;
   nidNumber: string;
+  dateOfBirth: string;
   monthlySalary: string;
   joinedAt: string;
   password: string;
@@ -96,12 +98,13 @@ const EMPTY_FORM: StaffForm = {
   emergencyContactName: '',
   emergencyContactNumber: '',
   nidNumber: '',
+  dateOfBirth: '',
   monthlySalary: '',
   joinedAt: '',
   password: '',
 };
 
-const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
+const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
 
@@ -194,6 +197,7 @@ export function StaffClient() {
       emergencyContactName: employee.emergencyContactName,
       emergencyContactNumber: employee.emergencyContactNumber,
       nidNumber: employee.nidNumber,
+      dateOfBirth: employee.dateOfBirth,
       monthlySalary: String(employee.monthlySalary),
       joinedAt: employee.joinedAt,
       password: '',
@@ -267,6 +271,7 @@ export function StaffClient() {
           emergencyContactName: form.emergencyContactName,
           emergencyContactNumber: form.emergencyContactNumber,
           nidNumber: form.nidNumber,
+          dateOfBirth: form.dateOfBirth,
           monthlySalary: Number(form.monthlySalary),
           joinedAt: form.joinedAt,
         };
@@ -296,6 +301,7 @@ export function StaffClient() {
             emergencyContactName: form.emergencyContactName,
             emergencyContactNumber: form.emergencyContactNumber,
             nidNumber: form.nidNumber,
+            dateOfBirth: form.dateOfBirth,
             monthlySalary: Number(form.monthlySalary),
             joinedAt: form.joinedAt,
           }),
@@ -703,6 +709,17 @@ export function StaffClient() {
               type="text"
               value={form.nidNumber}
               onChange={(event) => updateField('nidNumber', event.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="staff-dob">Date of birth</label>
+            <input
+              id="staff-dob"
+              type="date"
+              value={form.dateOfBirth}
+              max={data?.today}
+              onChange={(event) => updateField('dateOfBirth', event.target.value)}
             />
           </div>
 
