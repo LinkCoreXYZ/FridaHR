@@ -256,21 +256,31 @@ export function ProfileClient() {
           />
         </div>
 
+        <div className="field">
+          <label htmlFor="profile-education">Highest level of education</label>
+          <select
+            id="profile-education"
+            value={form.education}
+            onChange={(event) => updateField('education', event.target.value)}
+          >
+            <option value="">Select</option>
+            {EDUCATION_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="form-grid">
           <div className="field">
-            <label htmlFor="profile-education">Highest level of education</label>
-            <select
-              id="profile-education"
-              value={form.education}
-              onChange={(event) => updateField('education', event.target.value)}
-            >
-              <option value="">Select</option>
-              {EDUCATION_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+            <label htmlFor="profile-dob">Date of birth</label>
+            <input
+              id="profile-dob"
+              type="date"
+              value={form.dateOfBirth}
+              onChange={(event) => updateField('dateOfBirth', event.target.value)}
+            />
           </div>
           <div className="field">
             <label htmlFor="profile-blood">Blood group</label>
@@ -374,16 +384,6 @@ export function ProfileClient() {
             type="text"
             value={form.nidNumber}
             onChange={(event) => updateField('nidNumber', event.target.value)}
-          />
-        </div>
-
-        <div className="field">
-          <label htmlFor="profile-dob">Date of birth</label>
-          <input
-            id="profile-dob"
-            type="date"
-            value={form.dateOfBirth}
-            onChange={(event) => updateField('dateOfBirth', event.target.value)}
           />
         </div>
 
