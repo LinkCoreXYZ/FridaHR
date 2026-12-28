@@ -5,11 +5,12 @@ import { adminEmail, normalizeEmail } from '@/lib/auth';
 import { setSessionCookie, type Session } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { handleError, HttpError, readJson } from '@/lib/http';
+import { isValidDateStr } from '@/lib/dates';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
+const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
 
@@ -30,6 +31,7 @@ type ProfileDbRow = {
   emergency_contact_name: string;
   emergency_contact_number: string;
   nid_number: string;
+  date_of_birth: string | null;
   monthly_salary: number;
   joined_at: string;
   active: boolean;
@@ -53,6 +55,7 @@ function mapProfile(row: ProfileDbRow) {
     emergencyContactName: row.emergency_contact_name,
     emergencyContactNumber: row.emergency_contact_number,
     nidNumber: row.nid_number,
+    dateOfBirth: row.date_of_birth || '',
     monthlySalary: Number(row.monthly_salary),
     joinedAt: row.joined_at,
     active: row.active,
@@ -88,13 +91,27 @@ function validateText(value: unknown, label: string, maxLength: number): string 
   return text;
 }
 
+function validateDateOfBirth(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new HttpError('Choose a valid date of birth.', 400);
+  }
+  if (!isValidDateStr(value)) throw new HttpError('Choose a valid date of birth.', 400);
+  const today = new Date().toISOString().slice(0, 10);
+  if (value > today) throw new HttpError('Date of birth cannot be in the future.', 400);
+  if (value < '1900-01-01') throw new HttpError('Choose a date of birth from 1900 or later.', 400);
+  return value;
+}
+
 export async function GET() {
   try {
     const { session } = await requireActiveStaffApi();
     const rows = await query<ProfileDbRow>(
       `SELECT id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
+              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              monthly_salary::float8 AS monthly_salary,
               to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active
        FROM employees WHERE id = $1`,
       [session.id]
@@ -114,7 +131,8 @@ export async function PATCH(request: Request) {
     const rows = await query<ProfileDbRow>(
       `SELECT id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
+              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              monthly_salary::float8 AS monthly_salary,
               to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active
        FROM employees WHERE id = $1`,
       [session.id]
@@ -181,6 +199,10 @@ export async function PATCH(request: Request) {
     const nextNidNumber = validateText(body.nidNumber, 'the NID number', 40);
     if (nextNidNumber !== undefined) nidNumber = nextNidNumber;
 
+    let dateOfBirth = existing.date_of_birth;
+    const nextDateOfBirth = validateDateOfBirth(body.dateOfBirth);
+    if (nextDateOfBirth !== undefined) dateOfBirth = nextDateOfBirth;
+
     let passwordHash: string | null = null;
     if (body.password !== undefined && body.password !== null && body.password !== '') {
       const password = String(body.password);
@@ -194,14 +216,16 @@ export async function PATCH(request: Request) {
        SET name = $2, phone = $3, profile_picture = $4, marital_status = $5, education = $6, father_name = $7,
            mother_name = $8, present_address = $9, permanent_address = $10, blood_group = $11,
            emergency_contact_name = $12, emergency_contact_number = $13, nid_number = $14,
-           password_hash = COALESCE($15, password_hash), updated_at = NOW()
+           date_of_birth = $15::date,
+           password_hash = COALESCE($16, password_hash), updated_at = NOW()
        WHERE id = $1
        RETURNING id, name, email, job_title, phone, profile_picture, marital_status, education, father_name, mother_name,
                  present_address, permanent_address, blood_group, emergency_contact_name,
-                 emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
+                 emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+                 monthly_salary::float8 AS monthly_salary,
                  to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active`,
       [session.id, name, phone, profilePicture, maritalStatus, education, fatherName, motherName, presentAddress,
-       permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber, passwordHash]
+       permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber, dateOfBirth, passwordHash]
     );
 
     if (name !== existing.name) {
