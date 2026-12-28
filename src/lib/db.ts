@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS admin_profiles (
   emergency_contact_number TEXT NOT NULL DEFAULT '',
   nid_number TEXT NOT NULL DEFAULT '',
   date_of_birth DATE,
+  gender TEXT NOT NULL DEFAULT '',
   password_hash TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS employees (
   emergency_contact_number TEXT NOT NULL DEFAULT '',
   nid_number TEXT NOT NULL DEFAULT '',
   date_of_birth DATE,
+  gender TEXT NOT NULL DEFAULT '',
   monthly_salary NUMERIC(12,2) NOT NULL DEFAULT 0,
   joined_at DATE NOT NULL DEFAULT CURRENT_DATE,
   active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -105,6 +107,8 @@ ALTER TABLE employees ADD COLUMN IF NOT EXISTS emergency_contact_number TEXT NOT
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS nid_number TEXT NOT NULL DEFAULT '';
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS date_of_birth DATE;
 ALTER TABLE admin_profiles ADD COLUMN IF NOT EXISTS date_of_birth DATE;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT '';
+ALTER TABLE admin_profiles ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT '';
 ALTER TABLE payroll_entries ADD COLUMN IF NOT EXISTS overtime_days INTEGER NOT NULL DEFAULT 0;
 UPDATE employees SET education = 'Bachelor''s' WHERE education = 'Bachelor';
 UPDATE employees SET education = 'Master''s' WHERE education = 'Masters';
