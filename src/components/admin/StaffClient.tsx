@@ -511,7 +511,7 @@ export function StaffClient() {
         <form className="form-stack" onSubmit={onSubmit} noValidate>
           {formError ? <div className="form-alert" role="alert">{formError}</div> : null}
 
-          <div className="profile-photo-row">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0 4px' }}>
             <Avatar name={form.name || 'Staff'} src={form.profilePicture || null} size="lg" />
             <div>
               <button type="button" className="btn btn-soft btn-sm" onClick={() => fileInputRef.current?.click()}>
