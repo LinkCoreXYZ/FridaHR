@@ -8,6 +8,7 @@ import {
   normalizeLogin,
   setSessionCookie,
 } from '@/lib/auth';
+import { findAdminAccount } from '@/lib/admin-accounts';
 import { query } from '@/lib/db';
 import { handleError, HttpError, readJson } from '@/lib/http';
 
@@ -32,9 +33,10 @@ export async function POST(request: Request) {
       throw new HttpError('Email or password is not correct.', 401);
     }
 
+    const loginEmail = normalizeEmail(login);
     const configuredAdminEmail = adminEmail();
     const adminConfigured = Boolean(configuredAdminEmail && process.env.ADMIN_PASSWORD);
-    const isAdminLogin = adminConfigured && normalizeEmail(login) === configuredAdminEmail;
+    const isAdminLogin = adminConfigured && loginEmail === configuredAdminEmail;
 
     if (isAdminLogin) {
       const profileRows = await query<{ name: string; password_hash: string | null }>(
@@ -54,6 +56,31 @@ export async function POST(request: Request) {
           id: null,
           email: configuredAdminEmail,
           name: profile?.name || adminName(),
+        });
+        return NextResponse.json({ ok: true, role: 'admin', redirect: '/admin' });
+      }
+    }
+
+    // Admins added inside the app.
+    if (login.includes('@')) {
+      const adminAccount = await findAdminAccount(loginEmail);
+      if (adminAccount) {
+        const matches = await bcrypt.compare(password, adminAccount.password_hash);
+        if (!matches) {
+          throw new HttpError('Email or password is not correct.', 401);
+        }
+        if (!adminAccount.active) {
+          throw new HttpError('This account is paused. Please contact your admin.', 403);
+        }
+        const profileRows = await query<{ name: string }>(
+          'SELECT name FROM admin_profiles WHERE email = $1',
+          [loginEmail]
+        );
+        await setSessionCookie({
+          role: 'admin',
+          id: adminAccount.id,
+          email: adminAccount.email,
+          name: profileRows[0]?.name || adminAccount.name,
         });
         return NextResponse.json({ ok: true, role: 'admin', redirect: '/admin' });
       }
