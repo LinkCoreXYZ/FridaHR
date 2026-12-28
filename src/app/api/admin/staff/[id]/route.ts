@@ -13,6 +13,16 @@ type StaffPatchBody = {
   password?: unknown;
   jobTitle?: unknown;
   phone?: unknown;
+  profilePicture?: unknown;
+  education?: unknown;
+  fatherName?: unknown;
+  motherName?: unknown;
+  presentAddress?: unknown;
+  permanentAddress?: unknown;
+  bloodGroup?: unknown;
+  emergencyContactName?: unknown;
+  emergencyContactNumber?: unknown;
+  nidNumber?: unknown;
   monthlySalary?: unknown;
   joinedAt?: unknown;
   active?: unknown;
@@ -24,6 +34,16 @@ type EmployeeDbRow = {
   email: string;
   job_title: string;
   phone: string;
+  profile_picture: string;
+  education: string;
+  father_name: string;
+  mother_name: string;
+  present_address: string;
+  permanent_address: string;
+  blood_group: string;
+  emergency_contact_name: string;
+  emergency_contact_number: string;
+  nid_number: string;
   monthly_salary: number;
   joined_at: string;
   active: boolean;
@@ -37,11 +57,53 @@ function mapEmployee(row: EmployeeDbRow) {
     email: row.email,
     jobTitle: row.job_title,
     phone: row.phone,
+    profilePicture: row.profile_picture,
+    education: row.education,
+    fatherName: row.father_name,
+    motherName: row.mother_name,
+    presentAddress: row.present_address,
+    permanentAddress: row.permanent_address,
+    bloodGroup: row.blood_group,
+    emergencyContactName: row.emergency_contact_name,
+    emergencyContactNumber: row.emergency_contact_number,
+    nidNumber: row.nid_number,
     monthlySalary: Number(row.monthly_salary),
     joinedAt: row.joined_at,
     active: row.active,
     createdAt: new Date(row.created_at).toISOString(),
   };
+}
+
+const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
+const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+function validateProfilePicture(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return '';
+  const picture = String(value);
+  if (!picture.startsWith('data:image/') || !picture.includes(';base64,')) {
+    throw new HttpError('Choose a valid profile picture.', 400);
+  }
+  if (picture.length > 2_000_000) {
+    throw new HttpError('Profile picture must be smaller than 1.5 MB.', 400);
+  }
+  return picture;
+}
+
+function validateChoice(value: unknown, options: string[]): string | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return '';
+  const choice = String(value).trim();
+  if (!options.includes(choice)) throw new HttpError('Choose a valid option.', 400);
+  return choice;
+}
+
+function validateText(value: unknown, label: string, maxLength: number): string | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return '';
+  const text = String(value).trim().replace(/\s+/g, ' ');
+  if (text.length > maxLength) throw new HttpError(`Keep ${label} under ${maxLength} characters.`, 400);
+  return text;
 }
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -53,7 +115,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const today = todayInTz();
 
     const existingRows = await query<EmployeeDbRow>(
-      `SELECT id, name, email, job_title, phone, monthly_salary::float8 AS monthly_salary,
+      `SELECT id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+              present_address, permanent_address, blood_group, emergency_contact_name,
+              emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
               to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at
        FROM employees WHERE id = $1`,
       [id]
@@ -82,6 +146,46 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (next.length > 40) throw new HttpError('Keep the phone number under 40 characters.', 400);
       phone = next;
     }
+
+    let profilePicture = existing.profile_picture;
+    const nextProfilePicture = validateProfilePicture(body.profilePicture);
+    if (nextProfilePicture !== undefined) profilePicture = nextProfilePicture;
+
+    let education = existing.education;
+    const nextEducation = validateChoice(body.education, EDUCATION_OPTIONS);
+    if (nextEducation !== undefined) education = nextEducation;
+
+    let fatherName = existing.father_name;
+    const nextFatherName = validateText(body.fatherName, 'the father’s name', 80);
+    if (nextFatherName !== undefined) fatherName = nextFatherName;
+
+    let motherName = existing.mother_name;
+    const nextMotherName = validateText(body.motherName, 'the mother’s name', 80);
+    if (nextMotherName !== undefined) motherName = nextMotherName;
+
+    let presentAddress = existing.present_address;
+    const nextPresentAddress = validateText(body.presentAddress, 'the present address', 300);
+    if (nextPresentAddress !== undefined) presentAddress = nextPresentAddress;
+
+    let permanentAddress = existing.permanent_address;
+    const nextPermanentAddress = validateText(body.permanentAddress, 'the permanent address', 300);
+    if (nextPermanentAddress !== undefined) permanentAddress = nextPermanentAddress;
+
+    let bloodGroup = existing.blood_group;
+    const nextBloodGroup = validateChoice(body.bloodGroup, BLOOD_GROUP_OPTIONS);
+    if (nextBloodGroup !== undefined) bloodGroup = nextBloodGroup;
+
+    let emergencyContactName = existing.emergency_contact_name;
+    const nextEmergencyContactName = validateText(body.emergencyContactName, 'the emergency contact name', 80);
+    if (nextEmergencyContactName !== undefined) emergencyContactName = nextEmergencyContactName;
+
+    let emergencyContactNumber = existing.emergency_contact_number;
+    const nextEmergencyContactNumber = validateText(body.emergencyContactNumber, 'the emergency contact number', 40);
+    if (nextEmergencyContactNumber !== undefined) emergencyContactNumber = nextEmergencyContactNumber;
+
+    let nidNumber = existing.nid_number;
+    const nextNidNumber = validateText(body.nidNumber, 'the NID number', 40);
+    if (nextNidNumber !== undefined) nidNumber = nextNidNumber;
 
     let monthlySalary = Number(existing.monthly_salary);
     if (body.monthlySalary !== undefined) {
@@ -119,12 +223,19 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
     const updated = await query<EmployeeDbRow>(
       `UPDATE employees
-       SET name = $2, job_title = $3, phone = $4, monthly_salary = $5, joined_at = $6::date,
-           active = $7, password_hash = COALESCE($8, password_hash), updated_at = NOW()
+       SET name = $2, job_title = $3, phone = $4, profile_picture = $5, education = $6,
+           father_name = $7, mother_name = $8, present_address = $9, permanent_address = $10,
+           blood_group = $11, emergency_contact_name = $12, emergency_contact_number = $13,
+           nid_number = $14, monthly_salary = $15, joined_at = $16::date,
+           active = $17, password_hash = COALESCE($18, password_hash), updated_at = NOW()
        WHERE id = $1
-       RETURNING id, name, email, job_title, phone, monthly_salary::float8 AS monthly_salary,
+       RETURNING id, name, email, job_title, phone, profile_picture, education, father_name, mother_name,
+                 present_address, permanent_address, blood_group, emergency_contact_name,
+                 emergency_contact_number, nid_number, monthly_salary::float8 AS monthly_salary,
                  to_char(joined_at, 'YYYY-MM-DD') AS joined_at, active, created_at`,
-      [id, name, jobTitle, phone, monthlySalary, joinedAt, active, passwordHash]
+      [id, name, jobTitle, phone, profilePicture, education, fatherName, motherName, presentAddress,
+       permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber,
+       monthlySalary, joinedAt, active, passwordHash]
     );
 
     return NextResponse.json({
@@ -132,6 +243,21 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       employee: mapEmployee(updated[0]),
       message: `${name}’s details were updated.`,
     });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    await requireAdminApi();
+    const { id: rawId } = await context.params;
+    const id = parseId(rawId);
+    const rows = await query<{ name: string }>('SELECT name FROM employees WHERE id = $1', [id]);
+    const employee = rows[0];
+    if (!employee) throw new HttpError('That staff member was not found.', 404);
+    await query('DELETE FROM employees WHERE id = $1', [id]);
+    return NextResponse.json({ ok: true, message: `${employee.name} was deleted.` });
   } catch (error) {
     return handleError(error);
   }
