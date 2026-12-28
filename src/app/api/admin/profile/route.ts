@@ -3,12 +3,13 @@ import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/api-auth';
 import { adminEmail, adminName, normalizeEmail, setSessionCookie, type Session } from '@/lib/auth';
 import { query } from '@/lib/db';
+import { isValidDateStr } from '@/lib/dates';
 import { handleError, HttpError, readJson } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
+const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
 
@@ -27,6 +28,7 @@ type AdminProfileRow = {
   emergency_contact_name: string;
   emergency_contact_number: string;
   nid_number: string;
+  date_of_birth: string | null;
   password_hash: string | null;
   updated_at: string;
 };
@@ -47,6 +49,7 @@ function mapProfile(row: AdminProfileRow | null, sessionEmail: string, sessionNa
     emergencyContactName: row?.emergency_contact_name || '',
     emergencyContactNumber: row?.emergency_contact_number || '',
     nidNumber: row?.nid_number || '',
+    dateOfBirth: row?.date_of_birth || '',
   };
 }
 
@@ -79,6 +82,19 @@ function validateText(value: unknown, label: string, maxLength: number): string 
   return text;
 }
 
+function validateDateOfBirth(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new HttpError('Choose a valid date of birth.', 400);
+  }
+  if (!isValidDateStr(value)) throw new HttpError('Choose a valid date of birth.', 400);
+  const today = new Date().toISOString().slice(0, 10);
+  if (value > today) throw new HttpError('Date of birth cannot be in the future.', 400);
+  if (value < '1900-01-01') throw new HttpError('Choose a date of birth from 1900 or later.', 400);
+  return value;
+}
+
 export async function GET() {
   try {
     const session = await requireAdminApi();
@@ -86,7 +102,8 @@ export async function GET() {
     const rows = await query<AdminProfileRow>(
       `SELECT email, name, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, password_hash, updated_at
+              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              password_hash, updated_at
        FROM admin_profiles WHERE email = $1`,
       [email]
     );
@@ -105,7 +122,8 @@ export async function PATCH(request: Request) {
     const rows = await query<AdminProfileRow>(
       `SELECT email, name, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, password_hash, updated_at
+              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              password_hash, updated_at
        FROM admin_profiles WHERE email = $1`,
       [email]
     );
@@ -171,6 +189,10 @@ export async function PATCH(request: Request) {
     const nextNidNumber = validateText(body.nidNumber, 'the NID number', 40);
     if (nextNidNumber !== undefined) nidNumber = nextNidNumber;
 
+    let dateOfBirth = existing?.date_of_birth || null;
+    const nextDateOfBirth = validateDateOfBirth(body.dateOfBirth);
+    if (nextDateOfBirth !== undefined) dateOfBirth = nextDateOfBirth;
+
     let passwordHash = existing?.password_hash || null;
     if (body.password !== undefined && body.password !== null && body.password !== '') {
       const password = String(body.password);
@@ -182,8 +204,8 @@ export async function PATCH(request: Request) {
     await query(
       `INSERT INTO admin_profiles (email, name, phone, profile_picture, marital_status, education, father_name, mother_name,
         present_address, permanent_address, blood_group, emergency_contact_name, emergency_contact_number,
-        nid_number, password_hash, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW())
+        nid_number, date_of_birth, password_hash, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,NOW())
        ON CONFLICT (email) DO UPDATE SET
         name = EXCLUDED.name,
         phone = EXCLUDED.phone,
@@ -198,10 +220,11 @@ export async function PATCH(request: Request) {
         emergency_contact_name = EXCLUDED.emergency_contact_name,
         emergency_contact_number = EXCLUDED.emergency_contact_number,
         nid_number = EXCLUDED.nid_number,
+        date_of_birth = EXCLUDED.date_of_birth,
         password_hash = EXCLUDED.password_hash,
         updated_at = NOW()`,
       [email, name, phone, profilePicture, maritalStatus, education, fatherName, motherName, presentAddress,
-       permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber, passwordHash]
+       permanentAddress, bloodGroup, emergencyContactName, emergencyContactNumber, nidNumber, dateOfBirth, passwordHash]
     );
 
     if (name !== currentName) {
@@ -217,7 +240,8 @@ export async function PATCH(request: Request) {
     const updated = await query<AdminProfileRow>(
       `SELECT email, name, phone, profile_picture, marital_status, education, father_name, mother_name,
               present_address, permanent_address, blood_group, emergency_contact_name,
-              emergency_contact_number, nid_number, password_hash, updated_at
+              emergency_contact_number, nid_number, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+              password_hash, updated_at
        FROM admin_profiles WHERE email = $1`,
       [email]
     );
