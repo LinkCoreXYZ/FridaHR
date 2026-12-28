@@ -1,7 +1,7 @@
 {
   "name": "Frida HR",
   "short_name": "Frida HR",
-  "description": "Staff attendance, leave requests, and payroll for the Frida familia team.",
+  "description": "Staff attendance, leave requests, and payroll for the Frida Familia team.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

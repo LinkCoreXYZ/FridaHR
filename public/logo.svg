@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Frida familia">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Frida Familia">
   <circle cx="256" cy="256" r="252" fill="#14233f"/>
   <g fill="none" stroke="#ffffff" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
     <!-- F -->
@@ -25,12 +25,12 @@
       <path d="M228 190h-6M248 190h6M228 201h-6M248 201h6M228 212h-6M248 212h6M228 223h-6M248 223h6M228 234h-6M248 234h6M228 245h-6M248 245h6M228 256h-6M248 256h6M228 267h-6M248 267h6M228 278h-6M248 278h6M228 289h-6M248 289h6"/>
     </g>
   </g>
-  <!-- familia wordmark, drawn as paths so it renders the same everywhere -->
+  <!-- Familia wordmark, drawn as paths so it renders the same everywhere -->
   <rect x="113" y="320" width="286" height="70" rx="15" fill="#e5323b"/>
   <g transform="translate(160 0)" fill="none" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">
-    <!-- f -->
-    <path d="M10 370V346c0-11 11-12 15-7"/>
-    <path d="M0 349h25"/>
+    <!-- F -->
+    <path d="M5 369V334h21"/>
+    <path d="M5 351h15"/>
     <!-- a -->
     <circle cx="48" cy="357" r="11.5"/>
     <path d="M61 344v26"/>
