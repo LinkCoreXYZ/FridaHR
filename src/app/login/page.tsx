@@ -38,6 +38,31 @@ export default async function LoginPage() {
           color: var(--blue);
           text-decoration: underline;
         }
+        .showcase-copy p.showcase-tagline {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-top: 24px;
+          color: rgba(236, 241, 252, 0.82);
+          font-size: clamp(17px, 1.7vw, 21px);
+          line-height: 1.4;
+        }
+        .showcase-tagline svg {
+          flex: none;
+          color: #ff9fa3;
+        }
+        @media (max-width: 1000px) {
+          .showcase-copy p.showcase-tagline {
+            margin-top: 16px;
+            font-size: 15px;
+          }
+        }
+        @media (max-width: 560px) {
+          .showcase-copy p.showcase-tagline {
+            margin-top: 12px;
+            font-size: 14px;
+          }
+        }
       `}</style>
       <section className="login-showcase">
         <div className="showcase-orbit orbit-one" aria-hidden="true" />
@@ -47,13 +72,8 @@ export default async function LoginPage() {
           <Brand theme="dark" large />
           <div className="showcase-copy">
             <span className="showcase-pill">People operations, made simple</span>
-            <h1>
-              Your whole team,
-              <br />
-              in one calm place.
-            </h1>
-            <p>
-              Attendance, leave, and salaries for the Frida familia — without the paperwork.
+            <p className="showcase-tagline">
+              <ShieldCheck size={18} /> Private workspace for the Frida Familia team
             </p>
           </div>
 
@@ -87,9 +107,6 @@ export default async function LoginPage() {
             </li>
           </ul>
 
-          <p className="showcase-foot">
-            <ShieldCheck size={16} /> Private workspace for the Frida familia team
-          </p>
         </div>
       </section>
 
@@ -105,7 +122,7 @@ export default async function LoginPage() {
         </div>
         <p className="login-copyright">
           <a href="https://frida.fashion" target="_blank" rel="noreferrer">Frida Familia</a>
-          {' · '}Frida HR{' · '}Developed by Tasmon Islam
+          {' · '}Developed by Tasmon Islam
         </p>
       </section>
     </main>
