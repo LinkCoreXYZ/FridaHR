@@ -18,7 +18,11 @@ export function Avatar({
   if (src) {
     return (
       <span className={cx('avatar', `avatar-${size}`, className)} aria-hidden="true">
-        <img src={src} alt="" className="avatar-image" />
+        <img
+          src={src}
+          alt=""
+          style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%', display: 'block' }}
+        />
       </span>
     );
   }

@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   Timer,
+  UserRound,
   UsersRound,
   WalletCards,
   type LucideIcon,
@@ -33,6 +34,7 @@ const ADMIN_NAV: NavItem[] = [
 
 const STAFF_NAV: NavItem[] = [
   { href: '/staff', label: 'My day', icon: Timer },
+  { href: '/staff/profile', label: 'Profile', icon: UserRound },
   { href: '/staff/attendance', label: 'Attendance', icon: CalendarDays },
   { href: '/staff/leave', label: 'Leave', icon: CalendarCheck2 },
 ];
@@ -48,7 +50,7 @@ export function AppShell({
   children,
 }: {
   role: Role;
-  user: { name: string; email: string; id?: number | null };
+  user: { name: string; email: string; id?: number | null; image?: string | null };
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -94,7 +96,7 @@ export function AppShell({
           <div className="side-bottom">
             <InstallButton />
             <div className="side-user">
-              <Avatar name={user.name} seed={user.id ?? user.email} size="sm" />
+              <Avatar name={user.name} seed={user.id ?? user.email} src={user.image} size="sm" />
               <div className="side-user-text">
                 <strong>{user.name}</strong>
                 <span>{role === 'admin' ? 'Administrator' : 'Staff'}</span>
@@ -128,7 +130,7 @@ export function AppShell({
           >
             <LogOut size={18} />
           </button>
-          <Avatar name={user.name} seed={user.id ?? user.email} size="sm" />
+          <Avatar name={user.name} seed={user.id ?? user.email} src={user.image} size="sm" />
         </div>
       </header>
 
