@@ -27,9 +27,10 @@ type Profile = {
   emergencyContactName: string;
   emergencyContactNumber: string;
   nidNumber: string;
+  dateOfBirth: string;
 };
 
-const EDUCATION_OPTIONS = ['SSC', 'HSC', 'Bachelor', 'Masters'];
+const EDUCATION_OPTIONS = ["SSC", "HSC", "Bachelor's", "Master's"];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed'];
 
@@ -47,6 +48,7 @@ type FormState = {
   emergencyContactName: string;
   emergencyContactNumber: string;
   nidNumber: string;
+  dateOfBirth: string;
   password: string;
 };
 
@@ -64,6 +66,7 @@ const EMPTY_FORM: FormState = {
   emergencyContactName: '',
   emergencyContactNumber: '',
   nidNumber: '',
+  dateOfBirth: '',
   password: '',
 };
 
@@ -97,6 +100,7 @@ export function AdminProfileClient() {
         emergencyContactName: next.profile.emergencyContactName,
         emergencyContactNumber: next.profile.emergencyContactNumber,
         nidNumber: next.profile.nidNumber,
+        dateOfBirth: next.profile.dateOfBirth,
         password: '',
       });
     } catch (err) {
@@ -167,6 +171,7 @@ export function AdminProfileClient() {
           emergencyContactName: form.emergencyContactName,
           emergencyContactNumber: form.emergencyContactNumber,
           nidNumber: form.nidNumber,
+          dateOfBirth: form.dateOfBirth,
           password: form.password || undefined,
         }),
       });
@@ -364,6 +369,16 @@ export function AdminProfileClient() {
             type="text"
             value={form.nidNumber}
             onChange={(event) => updateField('nidNumber', event.target.value)}
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="admin-profile-dob">Date of birth</label>
+          <input
+            id="admin-profile-dob"
+            type="date"
+            value={form.dateOfBirth}
+            onChange={(event) => updateField('dateOfBirth', event.target.value)}
           />
         </div>
 
